@@ -1,0 +1,1 @@
+This is an auto-created file for 03_Crossref/fabric
