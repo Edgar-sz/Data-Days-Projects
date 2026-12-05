@@ -22,6 +22,8 @@
           "secureOutput": false
         },
         "name": "Correo_Fallo_Bronze",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
             "activity": "NB01_Bronze",
@@ -124,6 +126,8 @@
           "secureOutput": false
         },
         "name": "Correo_Fallo_Silver",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
             "activity": "NB02_Silver",
@@ -186,6 +190,8 @@
           "secureOutput": false
         },
         "name": "Correo_Fallo_Gold",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
         "dependsOn": [
           {
             "activity": "NB03_Gold",

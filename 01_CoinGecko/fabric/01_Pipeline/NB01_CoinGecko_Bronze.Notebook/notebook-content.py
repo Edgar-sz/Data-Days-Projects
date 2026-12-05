@@ -131,6 +131,30 @@ params = {"vs_currency":"usd", "order":"market_cap_desc", "per_page":int(top_n),
 
 # CELL ********************
 
+PAUSA_ENTRE_LLAMADAS = 13   # segundos entre llamadas: unas 4-5 por minuto, dentro del límite público
+_ultima_llamada = [0.0]
+
+
+def pedir_coingecko(params, intentos=5):
+    # GET a /coins/markets respetando el límite de la API pública.
+    # Reintenta solo 429 y 5xx; ante un 429 espera lo que indique Retry-After (por defecto 60 s).
+    for attempt in range(1, intentos + 1):
+        espera = PAUSA_ENTRE_LLAMADAS - (time.monotonic() - _ultima_llamada[0])
+        if espera > 0:
+            time.sleep(espera)
+        _ultima_llamada[0] = time.monotonic()
+        r = requests.get(url, params=params, timeout=(15, 60), headers={"Accept": "application/json"})
+        if r.status_code not in (429, 500, 502, 503, 504):
+            return r
+        if attempt < intentos:
+            retry_after = r.headers.get("Retry-After", "")
+            pausa = int(retry_after) if retry_after.isdigit() else (60 if r.status_code == 429 else 10 * attempt)
+            pausa = min(pausa, 120)
+            print(f"HTTP {r.status_code}; reintento {attempt}/{intentos - 1} en {pausa} s")
+            time.sleep(pausa)
+    return r
+
+
 if replay_path:
     payload = notebookutils.fs.head(replay_path, 10485760)
     data = json.loads(payload)
@@ -138,20 +162,13 @@ if replay_path:
     extracted = original_manifest["extracted_at_utc"]
     mode = "REPLAY_REAL"
 else:
-    for attempt in range(3):
-        # Separamos tiempo máximo de conexión y lectura; esta llamada no escribe datos.
-        response = requests.get(url, params=params, timeout=(15,60), headers={"Accept":"application/json"})
-        if response.status_code not in (429,500,502,503,504):
-            break
-        if attempt < 2:
-            time.sleep(min(int(response.headers.get("Retry-After", 5 * (2**attempt))),30))
+    response = pedir_coingecko(params)
     # Detener ante HTTP de error; nunca tratar una respuesta de error como mercado.
     response.raise_for_status()
     payload = response.text
     data = response.json()
     extracted = datetime.now(timezone.utc).isoformat()
     mode = "LIVE_REAL"
-
 
 # METADATA ********************
 
@@ -232,24 +249,40 @@ raw.write.format("delta").mode("append").saveAsTable("bronze.mercado_raw")
 
 # CELL ********************
 
+from pyspark.sql.window import Window
+
 # Categorías de CoinGecko: qué activos pertenecen a cada categoría (dato crudo).
 CATEGORIAS_API = ["stablecoins", "tokenized-gold", "tokenized-treasuries", "tokenized-t-bills",
                   "tokenized-money-market-fund-mmfs", "tokenized-credit",
                   "tokenized-private-credit", "real-estate"]
 cat_extraido = datetime.now(timezone.utc).isoformat()
-cat_rows = []
+cat_rows, cat_fallidas = [], []
 for cat_id in CATEGORIAS_API:
-    for attempt in range(3):
-        r = requests.get(url, params={"vs_currency":"usd","category":cat_id,"order":"market_cap_desc",
-                                      "per_page":250,"page":1,"sparkline":"false"},
-                         timeout=(15,60), headers={"Accept":"application/json"})
-        if r.status_code not in (429,500,502,503,504):
-            break
-        if attempt < 2:
-            time.sleep(min(int(r.headers.get("Retry-After", 5 * (2**attempt))),30))
-    r.raise_for_status()
-    cat_rows += [(batch_id, cat_extraido, cat_id, x["id"]) for x in r.json()]
-    time.sleep(3)  # respetar el límite de la API pública
+    r = pedir_coingecko({"vs_currency": "usd", "category": cat_id, "order": "market_cap_desc",
+                         "per_page": 250, "page": 1, "sparkline": "false"}, intentos=3)
+    if r.ok:
+        cat_rows += [(batch_id, cat_extraido, cat_id, x["id"]) for x in r.json()]
+    else:
+        cat_fallidas.append(cat_id)
+        print(f"AVISO: la categoría {cat_id} no respondió (HTTP {r.status_code}).")
+
+# Respaldo: las categorías casi no cambian de un día a otro. Si alguna no respondió,
+# se reutiliza su última extracción guardada, conservando su fecha original (extraido_utc)
+# para que se vea que es un dato anterior.
+if cat_fallidas:
+    if not spark.catalog.tableExists("bronze.categoria_raw"):
+        raise ValueError("Fallaron categorías y no hay extracciones anteriores para usar de respaldo.")
+    previas = (spark.table("bronze.categoria_raw")
+               .where(F.col("category_id").isin(cat_fallidas))
+               .withColumn("_ultima", F.max("extraido_utc").over(Window.partitionBy("category_id")))
+               .where(F.col("extraido_utc") == F.col("_ultima"))
+               .select("category_id", "coin_id", "extraido_utc").distinct().collect())
+    sin_respaldo = set(cat_fallidas) - {p["category_id"] for p in previas}
+    if sin_respaldo:
+        raise ValueError(f"Sin respaldo para las categorías: {sorted(sin_respaldo)}")
+    cat_rows += [(batch_id, p["extraido_utc"], p["category_id"], p["coin_id"]) for p in previas]
+    print(f"AVISO: se reutilizó la última extracción de {len(cat_fallidas)} categoría(s): {cat_fallidas}")
+
 if not any(c == "stablecoins" for _, _, c, _ in cat_rows):
     raise ValueError("La API no devolvió la categoría stablecoins; no se publica el lote.")
 cat_schema = "batch_id string, extraido_utc string, category_id string, coin_id string"
