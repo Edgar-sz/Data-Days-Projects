@@ -1,0 +1,59 @@
+{
+  "nombre": "Radar de Revistas Científicas · Gris editorial",
+  "descripcion": "Paleta de colores usada en el tablero de Power BI. Fondo claro, escala de grises para el contexto y un único acento azul petróleo (de la familia del cian de Crossref) solo para el dato que cuenta la historia de cada bloque. Proyecto independiente, sin afiliación con Crossref.",
+  "fuente": "Colores del tema del informe (fabric/03_Report/.../RegisteredResources), de los visuales y de las medidas HTML y de color del modelo (fabric/02_Model).",
+  "formato": "hex #RRGGBB",
+  "base": {
+    "fondo_pagina": { "hex": "#F2F2F0", "uso": "Fondo de la página, área exterior y velo claro que atenúa el tablero cuando el panel de calidad está abierto" },
+    "tarjeta": { "hex": "#FFFFFF", "uso": "Tarjetas de cada bloque, botones en reposo, panel de calidad y tooltips" },
+    "borde": { "hex": "#E2E2DF", "uso": "Borde fino de tarjetas, panel y tooltips; separadores" },
+    "borde_control": { "hex": "#D0D1CF", "uso": "Borde de los botones de revista, del botón de calidad y del botón de cerrar" },
+    "cuadricula": { "hex": "#ECECEA", "uso": "Líneas de la cuadrícula del gráfico semanal y separadores de los controles del panel" },
+    "superficie_suave": { "hex": "#F4F4F2", "uso": "Tarjetas de resumen dentro del panel de calidad" }
+  },
+  "texto": {
+    "principal": { "hex": "#1C1E21", "uso": "Títulos, cifras grandes, etiquetas de datos" },
+    "secundario": { "hex": "#5B6067", "uso": "Subtítulos, notas, texto de los datos curiosos y de los botones en reposo" },
+    "terciario": { "hex": "#8A8F96", "uso": "Preguntas de cada bloque, ejes y leyendas" },
+    "blanco": { "hex": "#FFFFFF", "uso": "Texto del botón de revista seleccionado e iconos dentro de círculos" }
+  },
+  "grises_de_datos": {
+    "gris_1": { "hex": "#2F3237", "uso": "Botón de revista seleccionado e icono de control aprobado" },
+    "gris_2": { "hex": "#6E737A", "uso": "Barras de acceso abierto y de revisión que no son el foco" },
+    "gris_3": { "hex": "#B4B8BD", "uso": "Columnas semanales anteriores, barras de quién publica y de financiadores que no son el foco" },
+    "gris_4": { "hex": "#DCDDDF", "uso": "Revistas no elegidas en los gráficos de comparación cuando se elige una revista" },
+    "gris_5": { "hex": "#E9EAEC", "uso": "Columna de la semana en curso (todavía incompleta)" }
+  },
+  "acento": {
+    "azul_petroleo": { "hex": "#168AA3", "uso": "Único color de énfasis en barras y columnas: la semana pasada, la revista que más publica, las revistas donde menos de la mitad se lee gratis, la revista más lenta y el principal financiador" },
+    "azul_petroleo_texto": { "hex": "#0A6C84", "uso": "Palabras clave de cada titular, cifra de artículos retirados, etiqueta de la mayor caída y flecha de variación" },
+    "azul_petroleo_suave": { "hex": "#E1F1F5", "uso": "Fondo de la píldora de variación de la tarjeta «La semana pasada»" }
+  },
+  "estado": {
+    "ok": { "hex": "#2F3237", "uso": "Control de calidad aprobado (círculo con ✓)" },
+    "aviso": { "hex": "#B7791F", "uso": "Control de calidad en aviso (círculo con !)" },
+    "fallo": { "hex": "#B42318", "uso": "Control de calidad en fallo (círculo con ✕) y estado «Revisar datos» del botón" }
+  },
+  "por_elemento": {
+    "pagina": { "fondo": "#F2F2F0", "area_exterior": "#F2F2F0" },
+    "encabezado": { "titulo": "#1C1E21", "subtitulo": "#5B6067" },
+    "botones_de_revista": {
+      "reposo": { "fondo": "#FFFFFF", "texto": "#5B6067", "borde": "#D0D1CF" },
+      "seleccionado": { "fondo": "#2F3237", "texto": "#FFFFFF", "borde": "#2F3237" }
+    },
+    "boton_calidad": {
+      "reposo": { "fondo": "#FFFFFF", "texto": "#5B6067", "texto_destacado": "#1C1E21", "borde": "#D0D1CF", "icono": "#2F3237" },
+      "hover": { "borde": "#168AA3" }
+    },
+    "tarjeta_semana_pasada": { "cifra": "#1C1E21", "variacion_fondo": "#E1F1F5", "variacion_texto": "#0A6C84", "nota": "#5B6067" },
+    "columnas_semanales": { "semana_pasada": "#168AA3", "semanas_anteriores": "#B4B8BD", "semana_en_curso": "#E9EAEC", "cuadricula": "#ECECEA", "ejes": "#8A8F96" },
+    "quien_publica_deneb": { "lider_o_elegida": "#168AA3", "resto": "#B4B8BD", "porcentaje_lider": "#0A6C84", "mayor_caida": "#0A6C84", "variacion": "#5B6067" },
+    "acceso_abierto": { "menos_de_la_mitad": "#168AA3", "resto": "#6E737A", "no_elegida": "#DCDDDF" },
+    "revision": { "mas_lenta": "#168AA3", "resto": "#6E737A", "no_elegida": "#DCDDDF" },
+    "financiadores": { "principal": "#168AA3", "resto": "#B4B8BD" },
+    "datos_curiosos": { "etiqueta": "#8A8F96", "cifra": "#1C1E21", "cifra_retirados": "#0A6C84", "texto": "#5B6067" },
+    "panel_calidad": { "fondo": "#FFFFFF", "borde": "#E2E2DF", "velo": "#F2F2F0", "separador": "#ECECEA", "tarjeta_resumen": "#F4F4F2", "control_ok": "#2F3237", "control_aviso": "#B7791F", "control_fallo": "#B42318" },
+    "tooltips": { "fondo": "#FFFFFF", "borde": "#E2E2DF", "titulo": "#1C1E21", "detalle": "#5B6067" }
+  },
+  "tipografia": { "familia": "Segoe UI", "uso": "Todo el tablero, incluidos los visuales HTML y Deneb" }
+}
