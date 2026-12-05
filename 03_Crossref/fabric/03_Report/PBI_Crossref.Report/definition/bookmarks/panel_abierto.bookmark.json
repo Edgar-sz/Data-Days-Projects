@@ -1,0 +1,41 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/bookmark/2.2.0/schema.json",
+  "displayName": "Panel_Abierto",
+  "name": "panel_abierto",
+  "options": {
+    "applyOnlyToTargetVisuals": true,
+    "targetVisualNames": [
+      "panel_atenuado",
+      "panel_contenido",
+      "panel_cerrar"
+    ]
+  },
+  "explorationState": {
+    "version": "1.0",
+    "activeSection": "8804387c6ce0b9906256",
+    "sections": {
+      "8804387c6ce0b9906256": {
+        "visualContainers": {
+          "panel_atenuado": {
+            "singleVisual": {
+              "visualType": "shape",
+              "objects": {}
+            }
+          },
+          "panel_contenido": {
+            "singleVisual": {
+              "visualType": "htmlContent443BE3AD55E043BF878BED274D3A6865",
+              "objects": {}
+            }
+          },
+          "panel_cerrar": {
+            "singleVisual": {
+              "visualType": "actionButton",
+              "objects": {}
+            }
+          }
+        }
+      }
+    }
+  }
+}

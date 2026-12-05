@@ -1,0 +1,67 @@
+/// Resultado de cada control de calidad en la última ejecución del pipeline.
+table fact_controles_actuales
+	lineageTag: d6ebaf2f-3b39-49f6-9089-339b5a2374ab
+
+	/// Clave del control.
+	column control_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 97d9ca7f-25cb-437a-b8ed-3e7588235043
+		summarizeBy: none
+		sourceColumn: control_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Ejecución a la que pertenece el resultado.
+	column run_id
+		dataType: string
+		isHidden
+		lineageTag: d6cd8dfe-819b-4aae-8d01-467654539fb6
+		summarizeBy: none
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Valor medido por el control en la última ejecución.
+	column Observado
+		dataType: double
+		formatString: #,0.##
+		lineageTag: 08b6be41-04e4-4f8d-9322-083fd84e4c7b
+		summarizeBy: none
+		sourceColumn: observado
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	/// Valor esperado o límite del control.
+	column Umbral
+		dataType: double
+		formatString: #,0.##
+		lineageTag: db360ae8-f5c5-4ff1-852b-e2db54e67ecb
+		summarizeBy: none
+		sourceColumn: umbral
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	/// OK, AVISO o FALLO. Un FALLO impide publicar Gold y mover el watermark.
+	column Resultado
+		dataType: string
+		lineageTag: 67e1bffa-d54b-4656-aedc-9345d52c4fe8
+		summarizeBy: none
+		sourceColumn: resultado
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_controles_actuales = m
+		mode: import
+		source =
+				let
+				    Origen = Sql.Database("wti3qsrsny5ubkqqyjsvazioli-5kq7ck72oxzenpzzvptoe7fv6q.datawarehouse.fabric.microsoft.com", "LH_Crossref"),
+				    gold_fact_controles_actuales = Origen{[Schema="gold",Item="fact_controles_actuales"]}[Data]
+				in
+				    gold_fact_controles_actuales
+

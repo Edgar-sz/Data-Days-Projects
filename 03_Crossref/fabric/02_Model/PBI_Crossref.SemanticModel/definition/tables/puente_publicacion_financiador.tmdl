@@ -1,0 +1,38 @@
+/// Tabla puente entre publicaciones y financiadores (relación de muchos a muchos). Solo técnica.
+table puente_publicacion_financiador
+	isHidden
+	lineageTag: f80ff292-eb35-4283-8596-33212cdbe427
+
+	/// Clave de la publicación.
+	column publicacion_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9d791eae-1644-4a1a-9664-7a4d32edfa3a
+		summarizeBy: none
+		sourceColumn: publicacion_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Clave del financiador.
+	column financiador_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bb025664-e1dd-44fd-90d7-cda80b001eeb
+		summarizeBy: none
+		sourceColumn: financiador_key
+
+		annotation SummarizationSetBy = Automatic
+
+	partition puente_publicacion_financiador = m
+		mode: import
+		source =
+				let
+				    Origen = Sql.Database("wti3qsrsny5ubkqqyjsvazioli-5kq7ck72oxzenpzzvptoe7fv6q.datawarehouse.fabric.microsoft.com", "LH_Crossref"),
+				    gold_puente_publicacion_financiador = Origen{[Schema="gold",Item="puente_publicacion_financiador"]}[Data]
+				in
+				    gold_puente_publicacion_financiador
+
+	annotation PBI_ResultType = Table
+

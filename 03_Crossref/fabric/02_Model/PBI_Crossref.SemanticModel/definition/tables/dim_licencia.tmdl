@@ -1,0 +1,49 @@
+/// Licencias de las publicaciones nuevas y si corresponden a acceso abierto (Creative Commons).
+table dim_licencia
+	lineageTag: 3d8ca248-a6af-4fa4-89ab-b832d8f77c34
+
+	/// Clave técnica de la licencia.
+	column licencia_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 80a676c4-db1b-42db-8cad-f615d71c6521
+		summarizeBy: none
+		sourceColumn: licencia_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Licencia principal de la publicación: tipo Creative Commons (CC BY, CC BY-NC-ND, CC0), Otra licencia (de la editorial) o Sin licencia.
+	column Licencia
+		dataType: string
+		lineageTag: e6aa849e-340e-4508-a191-b72fad9d6c19
+		summarizeBy: none
+		sourceColumn: licencia
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Acceso abierto si la licencia es Creative Commons; Sin licencia abierta en otro caso.
+	column 'Tipo de acceso'
+		dataType: string
+		lineageTag: ea746042-990c-4d05-ab75-acdcadcee88f
+		summarizeBy: none
+		sourceColumn: tipo_acceso
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Orden lógico de las licencias: primero las de acceso abierto (CC BY, CC BY-NC-ND, CC0) y al final las no abiertas. Se usa para ordenar la columna licencia.
+	column orden_licencia = SWITCH ( dim_licencia[Licencia], "CC BY", 1, "CC BY-NC-ND", 2, "CC0", 3, "Otra licencia", 8, "Sin licencia", 9, 5 )
+		dataType: int64
+		isHidden
+		lineageTag: 9b43a841-eee5-4ac6-8fd7-25db2745f3d4
+		summarizeBy: none
+
+	partition dim_licencia = m
+		mode: import
+		source =
+				let
+				    Origen = Sql.Database("wti3qsrsny5ubkqqyjsvazioli-5kq7ck72oxzenpzzvptoe7fv6q.datawarehouse.fabric.microsoft.com", "LH_Crossref"),
+				    gold_dim_licencia = Origen{[Schema="gold",Item="dim_licencia"]}[Data]
+				in
+				    gold_dim_licencia
+

@@ -1,0 +1,62 @@
+/// Catálogo de los 10 controles de calidad del pipeline (C01 a C10).
+table dim_control
+	lineageTag: 64a106fb-4e6b-4443-88ed-296fa8a29320
+
+	/// Clave técnica del control de calidad.
+	column control_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 42ad6947-7900-407a-aee3-196d4f2f4316
+		summarizeBy: none
+		sourceColumn: control_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Código del control de calidad (C01 a C10).
+	column 'ID de control'
+		dataType: string
+		lineageTag: b4a6267d-c353-4b9a-9379-198b98584c4b
+		summarizeBy: none
+		sourceColumn: control_id
+		sortByColumn: control_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Capa en la que se mide el control: Bronze, Silver, Gold o Control.
+	column Fase
+		dataType: string
+		lineageTag: d1394726-d404-4d44-a7e5-1913466db698
+		summarizeBy: none
+		sourceColumn: fase
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Nombre corto de la regla de calidad.
+	column Regla
+		dataType: string
+		lineageTag: 483f82a6-18cc-4e68-9106-acfdecb8bcb1
+		summarizeBy: none
+		sourceColumn: regla
+		sortByColumn: control_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Qué comprueba el control.
+	column Descripción
+		dataType: string
+		lineageTag: 806956d8-5437-4423-bdec-d1406d5b1384
+		summarizeBy: none
+		sourceColumn: descripcion
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_control = m
+		mode: import
+		source =
+				let
+				    Origen = Sql.Database("wti3qsrsny5ubkqqyjsvazioli-5kq7ck72oxzenpzzvptoe7fv6q.datawarehouse.fabric.microsoft.com", "LH_Crossref"),
+				    gold_dim_control = Origen{[Schema="gold",Item="dim_control"]}[Data]
+				in
+				    gold_dim_control
+

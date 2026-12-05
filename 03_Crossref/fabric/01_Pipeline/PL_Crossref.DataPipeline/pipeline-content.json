@@ -1,0 +1,299 @@
+{
+  "properties": {
+    "activities": [
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "80f9f837-dc7a-8c50-4bd9-09331cc86ee0",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "dias_historia_inicial": {
+              "value": "70",
+              "type": "int"
+            },
+            "solapamiento_horas": {
+              "value": "24",
+              "type": "int"
+            },
+            "filas_por_pagina": {
+              "value": "1000",
+              "type": "int"
+            },
+            "correo_contacto": {
+              "value": "",
+              "type": "string"
+            },
+            "replay_run_id": {
+              "value": "",
+              "type": "string"
+            }
+          }
+        },
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 120,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "NB_Crossref_Bronze",
+        "dependsOn": []
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "af4f3f6d-9b1e-a9a8-42ab-d4d25122feec",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "umbral_rechazo_pct": {
+              "value": "1",
+              "type": "float"
+            }
+          }
+        },
+        "policy": {
+          "timeout": "0.01:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "NB_Crossref_Silver",
+        "dependsOn": [
+          {
+            "activity": "Refresh SQL analytics endpoint1",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Office365Email",
+        "typeProperties": {
+          "body": "<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;line-height:1.6;color:#222;\">\n\n<h3 style=\"color:#a93226;margin-bottom:4px;\">Falla en la etapa Bronze</h3>\n\n<p><b>DETALLE DE LA EJECUCIÓN</b><br>\nPipeline: @{pipeline().PipelineName}<br>\nWorkspace: Crossref_03<br>\nTipo de disparo: @{pipeline().TriggerType}<br>\nHora de la falla (Lima): @{convertFromUtc(utcnow(),'SA Pacific Standard Time','yyyy-MM-dd HH:mm:ss')}<br>\nRun ID: @{pipeline().RunId}</p>\n\n<p><b>ESTADO DE LAS ETAPAS</b><br>\nBronze: Fallida (NB_Crossref_Bronze)<br>\nSilver: No ejecutada<br>\nGold: No ejecutada<br>\nModelo semántico: No ejecutada</p>\n\n<p><b>ERROR REPORTADO</b><br>\n@{substring(activity('NB_Crossref_Bronze').error.message, 0, min(length(activity('NB_Crossref_Bronze').error.message), 500))}</p>\n\n<p><b>IMPACTO</b><br>\nNo se completó la extracción de Crossref. Ninguna capa ni el modelo semántico cuentan con datos nuevos. El watermark NO avanzó: la próxima ejecución volverá a consultar la misma ventana, sin perder registros.</p>\n\n<p><b>ACCIÓN RECOMENDADA</b><br>\nIngresar a Monitor en el workspace Crossref_03, buscar el Run ID y revisar la salida de la actividad NB_Crossref_Bronze (notebook NB01_Crossref_Bronze). Si fue un límite de la API o un corte de red, basta con volver a ejecutar el pipeline.</p>\n\n</div>",
+          "to": "edgar-k912@hotmail.com",
+          "subject": "❌ [Crossref_03] Falla en etapa Bronze · @{pipeline().PipelineName}"
+        },
+        "externalReferences": {
+          "connection": "4c78e705-af08-49af-bc60-1854f06bbd38"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Correo_Fallo_Bronze",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
+        "dependsOn": [
+          {
+            "activity": "NB_Crossref_Bronze",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Office365Email",
+        "typeProperties": {
+          "body": "<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;line-height:1.6;color:#222;\">\n\n<h3 style=\"color:#a93226;margin-bottom:4px;\">Falla en la etapa Silver</h3>\n\n<p><b>DETALLE DE LA EJECUCIÓN</b><br>\nPipeline: @{pipeline().PipelineName}<br>\nWorkspace: Crossref_03<br>\nTipo de disparo: @{pipeline().TriggerType}<br>\nHora de la falla (Lima): @{convertFromUtc(utcnow(),'SA Pacific Standard Time','yyyy-MM-dd HH:mm:ss')}<br>\nRun ID: @{pipeline().RunId}<br>\nEjecución de datos: @{json(activity('NB_Crossref_Bronze').output.result.exitValue).run_id}</p>\n\n<p><b>ESTADO DE LAS ETAPAS</b><br>\nBronze: Completada (@{json(activity('NB_Crossref_Bronze').output.result.exitValue).registros} registros leídos)<br>\nSilver: Fallida (NB_Crossref_Silver)<br>\nGold: No ejecutada<br>\nModelo semántico: No ejecutada</p>\n\n<p><b>ERROR REPORTADO</b><br>\n@{substring(activity('NB_Crossref_Silver').error.message, 0, min(length(activity('NB_Crossref_Silver').error.message), 500))}</p>\n\n<p><b>IMPACTO</b><br>\nBronze se cargó correctamente. Silver, Gold y el modelo semántico permanecen sin actualizar. El watermark NO avanzó. Si el error indica \"Silver bloqueado\", se rechazó más del 1 % de los registros y Silver no se modificó.</p>\n\n<p><b>ACCIÓN RECOMENDADA</b><br>\nIngresar a Monitor en el workspace Crossref_03, buscar el Run ID y revisar la salida de la actividad NB_Crossref_Silver (notebook NB02_Crossref_Silver). Si fue un bloqueo por calidad, consultar silver.crossref_rechazos filtrando por la ejecución de datos indicada arriba.</p>\n\n</div>",
+          "to": "edgar-k912@hotmail.com",
+          "subject": "❌ [Crossref_03] Falla en etapa Silver · @{pipeline().PipelineName}"
+        },
+        "externalReferences": {
+          "connection": "4c78e705-af08-49af-bc60-1854f06bbd38"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Correo_Fallo_Silver",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
+        "dependsOn": [
+          {
+            "activity": "NB_Crossref_Silver",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Office365Email",
+        "typeProperties": {
+          "body": "<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;line-height:1.6;color:#222;\">\n\n<h3 style=\"color:#a93226;margin-bottom:4px;\">Falla en la etapa Gold</h3>\n\n<p><b>DETALLE DE LA EJECUCIÓN</b><br>\nPipeline: @{pipeline().PipelineName}<br>\nWorkspace: Crossref_03<br>\nTipo de disparo: @{pipeline().TriggerType}<br>\nHora de la falla (Lima): @{convertFromUtc(utcnow(),'SA Pacific Standard Time','yyyy-MM-dd HH:mm:ss')}<br>\nRun ID: @{pipeline().RunId}<br>\nEjecución de datos: @{json(activity('NB_Crossref_Bronze').output.result.exitValue).run_id}</p>\n\n<p><b>ESTADO DE LAS ETAPAS</b><br>\nBronze: Completada (@{json(activity('NB_Crossref_Bronze').output.result.exitValue).registros} registros leídos)<br>\nSilver: Completada (@{json(activity('NB_Crossref_Silver').output.result.exitValue).insertadas} DOI nuevos, @{json(activity('NB_Crossref_Silver').output.result.exitValue).actualizadas} actualizados)<br>\nGold: Fallida (NB_Crossref_Gold)<br>\nModelo semántico: Ver error reportado</p>\n\n<p><b>ERROR REPORTADO</b><br>\n@{substring(activity('NB_Crossref_Gold').error.message, 0, min(length(activity('NB_Crossref_Gold').error.message), 500))}</p>\n\n<p><b>IMPACTO</b><br>\nBronze y Silver se cargaron correctamente. Si el error menciona \"Controles en FALLO\", Gold no se publicó y el watermark NO avanzó: los reportes muestran la ejecución anterior. Si el error es de sincronización del punto de conexión SQL o del refresco del modelo, Gold y el watermark ya quedaron confirmados y solo falta actualizar el modelo semántico.</p>\n\n<p><b>ACCIÓN RECOMENDADA</b><br>\nIngresar a Monitor en el workspace Crossref_03, buscar el Run ID y revisar la salida de la actividad NB_Crossref_Gold (notebook NB03_Crossref_Gold). Para controles, consultar gold.fact_controles_actuales; para el refresco, el historial de actualizaciones del modelo PBI_Crossref. Volver a ejecutar es seguro: el proceso es idempotente.</p>\n\n</div>",
+          "to": "edgar-k912@hotmail.com",
+          "subject": "❌ [Crossref_03] Falla en etapa Gold · @{pipeline().PipelineName}"
+        },
+        "externalReferences": {
+          "connection": "4c78e705-af08-49af-bc60-1854f06bbd38"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Correo_Fallo_Gold",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
+        "dependsOn": [
+          {
+            "activity": "NB_Crossref_Gold",
+            "dependencyConditions": [
+              "Failed"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Office365Email",
+        "typeProperties": {
+          "body": "<div style=\"font-family:Segoe UI,Arial,sans-serif;font-size:14px;line-height:1.6;color:#222;\">\n\n<h3 style=\"color:#1e8449;margin-bottom:4px;\">Ejecución completada correctamente</h3>\n\n<p><b>DETALLE DE LA EJECUCIÓN</b><br>\nPipeline: @{pipeline().PipelineName}<br>\nWorkspace: Crossref_03<br>\nTipo de disparo: @{pipeline().TriggerType}<br>\nFinalizó (Lima): @{convertFromUtc(utcnow(),'SA Pacific Standard Time','yyyy-MM-dd HH:mm:ss')}<br>\nDuración total: @{div(sub(ticks(utcnow()),ticks(pipeline().TriggerTime)),600000000)} min<br>\nRun ID: @{pipeline().RunId}<br>\nEjecución de datos: @{json(activity('NB_Crossref_Gold').output.result.exitValue).run_id}</p>\n\n<p><b>ESTADO DE LAS ETAPAS</b><br>\nBronze: Completada<br>\nSilver: Completada<br>\nGold: Completada<br>\nModelo semántico: @{json(activity('NB_Crossref_Gold').output.result.exitValue).modelo}</p>\n\n<p><b>RESUMEN DE LA CARGA INCREMENTAL</b><br>\nVentana consultada (UTC): @{json(activity('NB_Crossref_Bronze').output.result.exitValue).ventana}<br>\nRegistros leídos de Crossref: @{json(activity('NB_Crossref_Bronze').output.result.exitValue).registros} en @{json(activity('NB_Crossref_Bronze').output.result.exitValue).paginas} páginas<br>\nDOI nuevos en Silver: @{json(activity('NB_Crossref_Silver').output.result.exitValue).insertadas}<br>\nDOI actualizados en Silver: @{json(activity('NB_Crossref_Silver').output.result.exitValue).actualizadas}<br>\nRegistros rechazados: @{json(activity('NB_Crossref_Silver').output.result.exitValue).rechazadas} (@{json(activity('NB_Crossref_Silver').output.result.exitValue).pct_rechazo} %)<br>\nPublicaciones nuevas en el periodo observado: @{json(activity('NB_Crossref_Gold').output.result.exitValue).publicaciones_nuevas}<br>\nControles de calidad: @{json(activity('NB_Crossref_Gold').output.result.exitValue).controles}<br>\nAvisos: @{if(empty(json(activity('NB_Crossref_Gold').output.result.exitValue).avisos), 'ninguno', join(json(activity('NB_Crossref_Gold').output.result.exitValue).avisos, ', '))}<br>\nNuevo watermark (UTC): @{json(activity('NB_Crossref_Gold').output.result.exitValue).watermark_utc}</p>\n\n<p><b>RESULTADO</b><br>\nLas tres capas se actualizaron con los cambios de Crossref de esta ventana y el watermark quedó confirmado. Si el modelo semántico figura como OMITIDO, todavía no existe PBI_Crossref en el workspace.</p>\n\n</div>",
+          "to": "edgar-k912@hotmail.com",
+          "subject": "✅ [Crossref_03] Ejecución completada · @{pipeline().PipelineName}"
+        },
+        "externalReferences": {
+          "connection": "4c78e705-af08-49af-bc60-1854f06bbd38"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Corre_Exito",
+        "state": "Inactive",
+        "onInactiveMarkAs": "Succeeded",
+        "dependsOn": [
+          {
+            "activity": "Refresh SQL analytics endpoint3",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "RefreshSqlEndpoint",
+        "typeProperties": {
+          "workspaceId": "2bf1a1ea-75fa-46f2-bf39-abe6e27cb5f4",
+          "sqlEndpointId": "07de145c-9f92-4d83-adf9-2180e53792c3",
+          "recreateTables": false
+        },
+        "externalReferences": {
+          "connection": "9ee62757-5bb3-48d7-86a3-658202918543"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Refresh SQL analytics endpoint1",
+        "dependsOn": [
+          {
+            "activity": "NB_Crossref_Bronze",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "RefreshSqlEndpoint",
+        "typeProperties": {
+          "workspaceId": "2bf1a1ea-75fa-46f2-bf39-abe6e27cb5f4",
+          "sqlEndpointId": "07de145c-9f92-4d83-adf9-2180e53792c3",
+          "recreateTables": false
+        },
+        "externalReferences": {
+          "connection": "9ee62757-5bb3-48d7-86a3-658202918543"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Refresh SQL analytics endpoint2",
+        "dependsOn": [
+          {
+            "activity": "NB_Crossref_Silver",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "RefreshSqlEndpoint",
+        "typeProperties": {
+          "workspaceId": "2bf1a1ea-75fa-46f2-bf39-abe6e27cb5f4",
+          "sqlEndpointId": "07de145c-9f92-4d83-adf9-2180e53792c3",
+          "recreateTables": false
+        },
+        "externalReferences": {
+          "connection": "9ee62757-5bb3-48d7-86a3-658202918543"
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 0,
+          "retryIntervalInSeconds": 30,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "Refresh SQL analytics endpoint3",
+        "dependsOn": [
+          {
+            "activity": "NB_Crossref_Gold",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      },
+      {
+        "type": "TridentNotebook",
+        "typeProperties": {
+          "notebookId": "647b7f9c-ee40-ad7d-4c7d-6a76dd29c5bc",
+          "workspaceId": "00000000-0000-0000-0000-000000000000",
+          "parameters": {
+            "nombre_modelo": {
+              "value": "PBI_Crossref",
+              "type": "string"
+            }
+          }
+        },
+        "policy": {
+          "timeout": "0.12:00:00",
+          "retry": 1,
+          "retryIntervalInSeconds": 180,
+          "secureInput": false,
+          "secureOutput": false
+        },
+        "name": "NB_Crossref_Gold",
+        "dependsOn": [
+          {
+            "activity": "Refresh SQL analytics endpoint2",
+            "dependencyConditions": [
+              "Succeeded"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,90 @@
+/// Publicaciones nuevas por revista y semana, con ceros en las semanas sin registros. Alimenta la serie semanal y la comparación con la media de 4 semanas.
+table fact_actividad_semanal
+	lineageTag: 839d4c8d-881a-43a6-9627-cb4637d47cc1
+
+	/// Clave de la revista.
+	column revista_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: d9c3d0d6-2a2b-4d77-abf0-8a97c5841ecb
+		summarizeBy: none
+		sourceColumn: revista_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Clave de la semana.
+	column semana_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 594124b3-3f1a-40f8-87de-2c8248ba82b9
+		summarizeBy: none
+		sourceColumn: semana_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Publicaciones nuevas de la revista en la semana (0 si no hubo).
+	column publicaciones_nuevas
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: f5e56379-1ba0-4e45-82c9-77e026d82f7c
+		summarizeBy: sum
+		sourceColumn: publicaciones_nuevas
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Publicaciones nuevas con al menos un autor con ORCID.
+	column con_orcid
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 470826ab-c610-4401-b293-105203cd9578
+		summarizeBy: sum
+		sourceColumn: con_orcid
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Publicaciones nuevas con resumen.
+	column con_resumen
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: aa278e7f-946d-4052-8be0-a35fe7db12c6
+		summarizeBy: sum
+		sourceColumn: con_resumen
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Publicaciones nuevas con alguna licencia.
+	column con_licencia
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 235ac786-0c8a-473e-8ec4-7aeab4957e2d
+		summarizeBy: sum
+		sourceColumn: con_licencia
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Publicaciones nuevas con licencia Creative Commons.
+	column con_acceso_abierto
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 1f0f341b-37d0-4fee-8752-6ff67602b81c
+		summarizeBy: sum
+		sourceColumn: con_acceso_abierto
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_actividad_semanal = m
+		mode: import
+		source =
+				let
+				    Origen = Sql.Database("wti3qsrsny5ubkqqyjsvazioli-5kq7ck72oxzenpzzvptoe7fv6q.datawarehouse.fabric.microsoft.com", "LH_Crossref"),
+				    gold_fact_actividad_semanal = Origen{[Schema="gold",Item="fact_actividad_semanal"]}[Data]
+				in
+				    gold_fact_actividad_semanal
+

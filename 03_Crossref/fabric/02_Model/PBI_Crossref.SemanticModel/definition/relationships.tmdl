@@ -1,0 +1,36 @@
+relationship c4a8f8a6-d630-2a42-4fb3-7810de3f8a40
+	fromColumn: fact_publicacion.revista_key
+	toColumn: dim_revista.revista_key
+
+relationship 39bef5df-08f2-ae83-107d-0e852976b996
+	fromColumn: fact_publicacion.semana_key
+	toColumn: dim_semana.semana_key
+
+relationship 2c723686-2932-8286-4522-72c321e43952
+	fromColumn: fact_publicacion.editorial_key
+	toColumn: dim_editorial.editorial_key
+
+relationship 8213f4d2-2f60-06ec-bd8a-b8f2a3844d60
+	fromColumn: fact_publicacion.licencia_key
+	toColumn: dim_licencia.licencia_key
+
+relationship 9003e9ba-fa1e-5b4e-54b5-2e3673858fb3
+	fromColumn: fact_actividad_semanal.revista_key
+	toColumn: dim_revista.revista_key
+
+relationship f51a2cf6-b974-60b4-df39-0a59d7b39873
+	fromColumn: fact_actividad_semanal.semana_key
+	toColumn: dim_semana.semana_key
+
+relationship c3f28e74-6baa-00d0-452f-cb3f1e1104c5
+	fromColumn: puente_publicacion_financiador.financiador_key
+	toColumn: dim_financiador.financiador_key
+
+relationship a6e457d5-bc99-5274-4083-2b8dc112b514
+	fromColumn: puente_publicacion_financiador.publicacion_key
+	toColumn: fact_publicacion.publicacion_key
+
+relationship 47588b0e-18d2-ddfb-849b-e817242e01eb
+	fromColumn: fact_controles_actuales.control_key
+	toColumn: dim_control.control_key
+

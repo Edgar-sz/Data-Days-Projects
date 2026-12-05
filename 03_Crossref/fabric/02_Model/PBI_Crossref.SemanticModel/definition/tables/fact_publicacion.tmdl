@@ -1,0 +1,265 @@
+/// Hecho principal: una fila por DOI registrado por primera vez en Crossref dentro del periodo observado, con sus banderas de completitud, licencia, fechas editoriales y conteos.
+table fact_publicacion
+	lineageTag: fa2b3aa9-262a-4dbb-a1c8-0191ba0adbf4
+
+	/// Clave técnica de la publicación (hash del DOI).
+	column publicacion_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 93d7a798-e459-497d-9a32-21d71f55b337
+		summarizeBy: none
+		sourceColumn: publicacion_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Clave de la revista.
+	column revista_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: cb102945-45b8-4bdf-b273-2f7b3bcdbe47
+		summarizeBy: none
+		sourceColumn: revista_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Clave de la semana en que se registró el DOI en Crossref.
+	column semana_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: cb87d82a-d883-4182-ae2c-6c7e8ef5ee13
+		summarizeBy: none
+		sourceColumn: semana_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Clave de la editorial.
+	column editorial_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 88ae52d0-d57a-40cb-813f-4693c00b2e60
+		summarizeBy: none
+		sourceColumn: editorial_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Clave de la licencia.
+	column licencia_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f7a45b41-0c1f-480c-8350-f802ab4bc655
+		summarizeBy: none
+		sourceColumn: licencia_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// DOI de la publicación (identificador permanente).
+	column DOI
+		dataType: string
+		lineageTag: 040b1b0e-3402-431d-b67d-0da9c5893da5
+		summarizeBy: none
+		sourceColumn: doi
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Título de la publicación, sin etiquetas HTML.
+	column Título
+		dataType: string
+		lineageTag: 3d6c3478-eb58-4125-bc10-b96052bf0124
+		summarizeBy: none
+		sourceColumn: titulo
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Enlace https://doi.org/… a la publicación.
+	column URL
+		dataType: string
+		lineageTag: fcb8006b-5958-434b-b966-3d549c622e73
+		dataCategory: WebUrl
+		summarizeBy: none
+		sourceColumn: url
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Día en que el DOI se registró por primera vez en Crossref. Define la semana de la publicación nueva.
+	column 'Fecha de registro'
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 0aa6b731-403c-4137-9eb5-27a20c169d2a
+		summarizeBy: none
+		sourceColumn: fecha_registro
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Fecha de publicación informada por la editorial (vacía si llega incompleta).
+	column 'Fecha de publicación'
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 66bdfda2-924e-484c-aa43-d4a7083c71d5
+		summarizeBy: none
+		sourceColumn: fecha_publicacion
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Año de publicación informado por la editorial.
+	column 'Año de publicación'
+		dataType: int64
+		formatString: 0
+		lineageTag: dfb68763-c704-4276-9e8c-61c53f26beab
+		summarizeBy: none
+		sourceColumn: anio_publicacion
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Número de autores firmantes.
+	column Autores
+		dataType: int64
+		formatString: #,0
+		lineageTag: 21e9177b-7b94-4c73-88ce-36ab68a652ec
+		summarizeBy: none
+		sourceColumn: num_autores
+
+		annotation SummarizationSetBy = Automatic
+
+	/// 1 si al menos un autor tiene ORCID; 0 si no.
+	column tiene_orcid
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 4ef5575b-c032-4927-b7a5-8138b3d23811
+		summarizeBy: none
+		sourceColumn: tiene_orcid
+
+		annotation SummarizationSetBy = Automatic
+
+	/// 1 si Crossref incluye el resumen (abstract); 0 si no.
+	column tiene_resumen
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: f083eaba-bc40-4330-9156-2a14bee6021a
+		summarizeBy: none
+		sourceColumn: tiene_resumen
+
+		annotation SummarizationSetBy = Automatic
+
+	/// 1 si declara alguna licencia (abierta o de la editorial); 0 si no.
+	column tiene_licencia
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 8bd3c9f1-92cf-482f-a2bb-358da54ff926
+		summarizeBy: none
+		sourceColumn: tiene_licencia
+
+		annotation SummarizationSetBy = Automatic
+
+	/// 1 si tiene una licencia Creative Commons; 0 si no.
+	column es_acceso_abierto
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 92bb6c13-752f-40ab-948a-fcfe5528b15d
+		summarizeBy: none
+		sourceColumn: es_acceso_abierto
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Fecha en que la revista recibió el manuscrito (si la editorial la publica).
+	column 'Fecha de recepción'
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: a6e0ba5a-6fa2-40d0-9da3-023d9c7210e6
+		summarizeBy: none
+		sourceColumn: fecha_recibido
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Fecha en que la revista aceptó el manuscrito (si la editorial la publica).
+	column 'Fecha de aceptación'
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: a43009a7-53e4-4c53-b361-e407d7204880
+		summarizeBy: none
+		sourceColumn: fecha_aceptado
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Días entre recibido y aceptado. Vacío si falta alguna fecha o si no son coherentes.
+	column 'Días de revisión'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 94382179-acbf-4007-867f-439af2941588
+		summarizeBy: none
+		sourceColumn: dias_revision
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Referencias bibliográficas depositadas en Crossref.
+	column Referencias
+		dataType: int64
+		formatString: #,0
+		lineageTag: cee2805a-eb9a-4754-8339-990ed3c50454
+		summarizeBy: none
+		sourceColumn: num_referencias
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Veces que otras obras citan esta publicación según Crossref. En publicaciones recientes casi siempre es 0.
+	column Citas
+		dataType: int64
+		formatString: #,0
+		lineageTag: b7218855-4e5a-484b-bb8b-2a4f21cd0c29
+		summarizeBy: none
+		sourceColumn: citas
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Número de financiadores declarados.
+	column num_financiadores
+		dataType: int64
+		isHidden
+		formatString: #,0
+		lineageTag: 0733fdfe-d06c-45c6-9ae5-147edc8d80ea
+		summarizeBy: none
+		sourceColumn: num_financiadores
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Tipo de contenido deducido del título: Publicación, Corrección (fe de erratas), Retractación o Alerta editorial (expresión de preocupación o nota del editor). Crossref no lo distingue dentro del tipo journal-article.
+	column 'Tipo de contenido' =
+			VAR t = UPPER ( TRIM ( fact_publicacion[Título] ) )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        LEFT ( t, 10 ) = "RETRACTION" || LEFT ( t, 9 ) = "RETRACTED", "Retractación",
+			        LEFT ( t, 21 ) = "EXPRESSION OF CONCERN" || LEFT ( t, 13 ) = "EDITOR'S NOTE" || LEFT ( t, 13 ) = "EDITOR’S NOTE", "Alerta editorial",
+			        LEFT ( t, 17 ) = "AUTHOR CORRECTION" || LEFT ( t, 20 ) = "PUBLISHER CORRECTION" || LEFT ( t, 10 ) = "CORRECTION"
+			            || LEFT ( t, 7 ) = "ERRATUM" || LEFT ( t, 11 ) = "CORRIGENDUM", "Corrección",
+			        "Publicación"
+			    )
+		dataType: string
+		lineageTag: 3158ee92-524e-455f-988b-54657c93b121
+		summarizeBy: none
+
+	partition fact_publicacion = m
+		mode: import
+		source =
+				let
+				    Origen = Sql.Database("wti3qsrsny5ubkqqyjsvazioli-5kq7ck72oxzenpzzvptoe7fv6q.datawarehouse.fabric.microsoft.com", "LH_Crossref"),
+				    gold_fact_publicacion = Origen{[Schema="gold",Item="fact_publicacion"]}[Data]
+				in
+				    gold_fact_publicacion
+

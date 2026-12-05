@@ -1,0 +1,48 @@
+/// Editoriales de las publicaciones nuevas.
+table dim_editorial
+	lineageTag: 8dd8d522-28eb-4e8b-ac43-6d26d24d2826
+
+	/// Clave técnica de la editorial.
+	column editorial_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 55b7eb90-0b25-4878-9c59-f873031e7304
+		summarizeBy: none
+		sourceColumn: editorial_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Nombre de la editorial tal como lo informa Crossref.
+	column Editorial
+		dataType: string
+		lineageTag: bbd4ae8d-1373-40aa-bbdc-373ef03475ed
+		summarizeBy: none
+		sourceColumn: editorial
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Nombre corto y reconocible de la editorial (Springer Nature, PLOS, AAAS) para títulos y etiquetas.
+	column 'Editorial (corta)' =
+			VAR e = dim_editorial[Editorial]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        CONTAINSSTRING ( e, "Springer" ), "Springer Nature",
+			        CONTAINSSTRING ( e, "Public Library of Science" ), "PLOS",
+			        CONTAINSSTRING ( e, "Advancement of Science" ), "AAAS",
+			        e
+			    )
+		dataType: string
+		lineageTag: 7eeb5929-43b0-4b06-83a9-18ab2d71657a
+		summarizeBy: none
+
+	partition dim_editorial = m
+		mode: import
+		source =
+				let
+				    Origen = Sql.Database("wti3qsrsny5ubkqqyjsvazioli-5kq7ck72oxzenpzzvptoe7fv6q.datawarehouse.fabric.microsoft.com", "LH_Crossref"),
+				    gold_dim_editorial = Origen{[Schema="gold",Item="dim_editorial"]}[Data]
+				in
+				    gold_dim_editorial
+

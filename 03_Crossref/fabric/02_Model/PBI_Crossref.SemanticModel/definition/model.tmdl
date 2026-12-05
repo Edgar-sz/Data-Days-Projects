@@ -1,0 +1,32 @@
+model Model
+	culture: es-PE
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: es-PE
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_QueryOrder = ["dim_control","dim_editorial","dim_financiador","dim_licencia","dim_revista","dim_semana","fact_actividad_semanal","fact_controles_actuales","fact_ejecuciones","fact_publicacion","puente_publicacion_financiador","resumen_carga"]
+
+annotation PBI_ProTooling = ["MCP-PBIModeling","DevMode"]
+
+ref table dim_control
+ref table dim_editorial
+ref table dim_financiador
+ref table dim_licencia
+ref table dim_revista
+ref table dim_semana
+ref table fact_actividad_semanal
+ref table fact_controles_actuales
+ref table fact_ejecuciones
+ref table fact_publicacion
+ref table puente_publicacion_financiador
+ref table resumen_carga
+ref table Medidas
+ref table 'Revista (comparación)'
+
+ref cultureInfo es-PE
+

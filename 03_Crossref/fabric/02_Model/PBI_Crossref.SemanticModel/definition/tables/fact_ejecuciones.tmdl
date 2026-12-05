@@ -1,0 +1,189 @@
+/// Historial de ejecuciones del pipeline PL_Crossref: ventana consultada, recuentos, estado y duración.
+table fact_ejecuciones
+	lineageTag: 65275ed4-f476-4a59-b284-d6a9eb20160f
+
+	/// Identificador de la ejecución: instante UTC y sufijo aleatorio.
+	column 'ID de ejecución'
+		dataType: string
+		lineageTag: 852383d3-3a95-4a42-8501-137b298bad94
+		summarizeBy: none
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	/// LIVE (consulta la API) o REPLAY (repite páginas guardadas).
+	column Modo
+		dataType: string
+		lineageTag: d19f28cb-70fe-4140-9d3c-bf0f55440f13
+		summarizeBy: none
+		sourceColumn: modo
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Ejecución original cuando el modo es REPLAY.
+	column 'Repetición de'
+		dataType: string
+		lineageTag: 65549ab2-7f33-480a-a5c9-c5f38011e78d
+		summarizeBy: none
+		sourceColumn: replay_de
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Inicio de la ejecución (UTC).
+	column 'Inicio (UTC)'
+		dataType: dateTime
+		formatString: dd/mm/yyyy HH:mm
+		lineageTag: ea81bc97-2acc-4d85-b167-2255837f3a19
+		summarizeBy: none
+		sourceColumn: inicio_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Fin de la ejecución (UTC).
+	column 'Fin (UTC)'
+		dataType: dateTime
+		formatString: dd/mm/yyyy HH:mm
+		lineageTag: 40186d65-5e60-41e8-a527-2f54e50214a5
+		summarizeBy: none
+		sourceColumn: fin_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Inicio de la ventana consultada en la API (watermark previo menos el solapamiento).
+	column 'Ventana desde (UTC)'
+		dataType: dateTime
+		formatString: dd/mm/yyyy HH:mm
+		lineageTag: 6a960c2a-81e8-4202-aedb-d080183fabf1
+		summarizeBy: none
+		sourceColumn: ventana_desde_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Fin de la ventana consultada; si la ejecución termina bien pasa a ser el nuevo watermark.
+	column 'Ventana hasta (UTC)'
+		dataType: dateTime
+		formatString: dd/mm/yyyy HH:mm
+		lineageTag: dd0a1202-6d0a-42e8-a004-adaa7d03a5e7
+		summarizeBy: none
+		sourceColumn: ventana_hasta_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	/// CORRECTA, FALLIDA, INTERRUMPIDA o EN_CURSO.
+	column Estado
+		dataType: string
+		lineageTag: b2ed49d9-60e6-4cb1-aba3-6bd66f233ab1
+		summarizeBy: none
+		sourceColumn: estado
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Última capa alcanzada: INICIO, BRONZE, SILVER o GOLD.
+	column Fase
+		dataType: string
+		lineageTag: 65088acd-e326-40f7-b5cc-dd9166c1f072
+		summarizeBy: none
+		sourceColumn: fase
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Páginas consultadas a la API.
+	column Páginas
+		dataType: int64
+		formatString: #,0
+		lineageTag: 4005acb0-1b0d-4fc6-9d4b-671cce348c8f
+		summarizeBy: none
+		sourceColumn: paginas
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Registros leídos de la API.
+	column 'Filas leídas'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 2620d014-58e6-4854-bb47-406b7ae1c918
+		summarizeBy: none
+		sourceColumn: filas_leidas
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Registros que pasaron las reglas de Silver.
+	column 'Filas aceptadas'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 66d9a4e3-68ba-4a24-a5d5-5fd1fb5c7e78
+		summarizeBy: none
+		sourceColumn: filas_aceptadas
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Registros rechazados en Silver.
+	column 'Filas rechazadas'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 2205dce5-c239-4d81-a417-9ac779a89777
+		summarizeBy: none
+		sourceColumn: filas_rechazadas
+
+		annotation SummarizationSetBy = Automatic
+
+	/// DOI nuevos insertados en Silver por el MERGE.
+	column 'DOI insertados'
+		dataType: int64
+		formatString: #,0
+		lineageTag: e1d1844b-f552-4aeb-af34-961682a95a44
+		summarizeBy: none
+		sourceColumn: doi_insertados
+
+		annotation SummarizationSetBy = Automatic
+
+	/// DOI actualizados en Silver por un depósito más reciente.
+	column 'DOI actualizados'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 3cd6dfe1-9f40-41c8-a858-ea9aac797a7f
+		summarizeBy: none
+		sourceColumn: doi_actualizados
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Resumen o motivo de la falla.
+	column Detalle
+		dataType: string
+		lineageTag: b05af97b-fab1-4178-8252-30676760ea2d
+		summarizeBy: none
+		sourceColumn: detalle
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Duración total en minutos.
+	column 'Duración (min)'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: b209b425-37f5-41c0-b41f-7e08fd343902
+		summarizeBy: none
+		sourceColumn: duracion_min
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	/// Verdadero para la ejecución más reciente.
+	column 'Es la última'
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 63b296a8-1c32-435b-b696-2bdd25136001
+		summarizeBy: none
+		sourceColumn: es_ultima
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_ejecuciones = m
+		mode: import
+		source =
+				let
+				    Origen = Sql.Database("wti3qsrsny5ubkqqyjsvazioli-5kq7ck72oxzenpzzvptoe7fv6q.datawarehouse.fabric.microsoft.com", "LH_Crossref"),
+				    gold_fact_ejecuciones = Origen{[Schema="gold",Item="fact_ejecuciones"]}[Data]
+				in
+				    gold_fact_ejecuciones
+

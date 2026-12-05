@@ -1,0 +1,81 @@
+/// Dimensión de revistas observadas (una fila por revista activa en control.crossref_revistas), con su categoría, editorial principal y descripción.
+table dim_revista
+	lineageTag: 96a2c7cf-c3f4-49d9-a5b3-66a74b711854
+
+	/// Clave técnica de la revista (hash del ISSN). Relaciona las tablas de hechos con esta dimensión.
+	column revista_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6c97d883-b082-4432-b314-8583c87093e4
+		summarizeBy: none
+		sourceColumn: revista_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// ISSN con el que se consulta la revista en la API de Crossref.
+	column ISSN
+		dataType: string
+		lineageTag: 15cfc11e-72ad-44bb-8176-4bfe9f70ce4d
+		summarizeBy: none
+		sourceColumn: issn
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Nombre de la revista observada.
+	column Revista
+		dataType: string
+		lineageTag: 8104173a-a325-4e15-92f2-f896cc2d33f4
+		summarizeBy: none
+		sourceColumn: revista
+		sortByColumn: orden
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Perfil de la revista: Élite, Selectiva de acceso abierto o Megarrevista.
+	column Categoría
+		dataType: string
+		lineageTag: 3f3dee5f-d0a5-4206-8abb-6ace6b13874b
+		summarizeBy: none
+		sourceColumn: categoria
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Descripción breve de la revista para tooltips, pensada para un público no especialista.
+	column Descripción
+		dataType: string
+		lineageTag: d97a3939-39bc-4880-8b9a-dc64ab3697fc
+		summarizeBy: none
+		sourceColumn: descripcion
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Orden de presentación de las revistas definido en control.crossref_revistas.
+	column orden
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 66c2f800-5441-4216-9f10-a0d23234b761
+		summarizeBy: none
+		sourceColumn: orden
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Editorial con más publicaciones de la revista en Silver.
+	column 'Editorial dueña'
+		dataType: string
+		lineageTag: 06b18a92-74a6-4c56-a7cd-c550fb6ea780
+		summarizeBy: none
+		sourceColumn: editorial_principal
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_revista = m
+		mode: import
+		source =
+				let
+				    Origen = Sql.Database("wti3qsrsny5ubkqqyjsvazioli-5kq7ck72oxzenpzzvptoe7fv6q.datawarehouse.fabric.microsoft.com", "LH_Crossref"),
+				    gold_dim_revista = Origen{[Schema="gold",Item="dim_revista"]}[Data]
+				in
+				    gold_dim_revista
+

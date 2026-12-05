@@ -1,0 +1,23 @@
+/// Las 5 revistas, sin relación con el modelo. La usan los gráficos de comparación (quién publica, acceso abierto, revisión) para mostrar siempre las 5 revistas y resaltar la que se elige en los botones, en lugar de filtrarlas.
+table 'Revista (comparación)'
+	lineageTag: 157c3ba9-0ef6-48ba-b079-00d46f205d0d
+
+	/// Nombre de la revista para los gráficos de comparación.
+	column Revista
+		lineageTag: de6821a9-f185-4d11-b2ee-0430ebf2526b
+		isNameInferred
+		sourceColumn: [Revista]
+		sortByColumn: Orden
+
+	/// Orden de presentación de la revista.
+	column Orden
+		isHidden
+		lineageTag: 2e73af43-f7a5-4852-a4d5-e10df4946135
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Orden]
+
+	partition 'Revista (comparación)' = calculated
+		mode: import
+		source = SELECTCOLUMNS ( dim_revista, "Revista", dim_revista[Revista], "Orden", dim_revista[orden] )
+

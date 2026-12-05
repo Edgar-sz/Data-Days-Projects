@@ -1,0 +1,142 @@
+/// Una fila con el estado de la última carga publicada: watermark, fecha de los datos, publicaciones nuevas, obras antiguas excluidas y controles.
+table resumen_carga
+	lineageTag: 0187e76a-3bd7-4c7c-9e69-4e7c53a6100b
+
+	/// Ejecución que publicó Gold.
+	column 'ID de ejecución'
+		dataType: string
+		lineageTag: ac24651b-ce10-41fc-8615-35eeabed1fe7
+		summarizeBy: none
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	/// LIVE o REPLAY.
+	column Modo
+		dataType: string
+		lineageTag: 5535c213-8e70-4fa5-a470-393f33429876
+		summarizeBy: none
+		sourceColumn: modo
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Watermark confirmado: hasta dónde se procesó todo con éxito (texto ISO, UTC).
+	column 'Watermark (UTC)'
+		dataType: string
+		lineageTag: 7776b821-3c17-4c63-9826-f20c000b699d
+		summarizeBy: none
+		sourceColumn: watermark_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Fin de la ventana de la última carga (texto ISO, UTC).
+	column 'Datos hasta (UTC)'
+		dataType: string
+		lineageTag: 08d466da-6762-4b3d-aec9-55b61051574c
+		summarizeBy: none
+		sourceColumn: datos_hasta_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Inicio de la observación, fijado en la primera carga.
+	column 'Inicio de observación (UTC)'
+		dataType: string
+		lineageTag: abff645f-2ee0-4649-8fb3-41d4ac502613
+		summarizeBy: none
+		sourceColumn: inicio_observacion_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Primer lunes completo del periodo observado: desde aquí una publicación cuenta como nueva.
+	column 'Inicio del análisis'
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 996d04f9-6264-459d-8fe0-af60431b20ec
+		summarizeBy: none
+		sourceColumn: inicio_analisis
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Semanas del periodo observado, incluida la semana en curso.
+	column Semanas
+		dataType: int64
+		formatString: #,0
+		lineageTag: 0cbeb0e5-a857-4b12-8f87-bc30cb26e86c
+		summarizeBy: none
+		sourceColumn: semanas
+
+		annotation SummarizationSetBy = Automatic
+
+	/// DOI distintos en Silver (nuevos y antiguos actualizados).
+	column 'DOI en Silver'
+		dataType: int64
+		formatString: #,0
+		lineageTag: fe07336e-c1cf-49a5-b655-87a10f967fb5
+		summarizeBy: none
+		sourceColumn: doi_en_silver
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Publicaciones nuevas del periodo observado.
+	column 'Artículos nuevos'
+		dataType: int64
+		formatString: #,0
+		lineageTag: dfd429f8-c89a-420c-ac25-162e400f177e
+		summarizeBy: none
+		sourceColumn: publicaciones_nuevas
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Obras creadas antes del periodo que se volvieron a depositar: están en Silver pero no cuentan como nuevas.
+	column 'Obras antiguas actualizadas'
+		dataType: int64
+		formatString: #,0
+		lineageTag: f8e0d0bc-8205-401e-8f51-8ee47215a1c8
+		summarizeBy: none
+		sourceColumn: obras_antiguas_actualizadas
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Controles con resultado OK.
+	column 'Controles aprobados'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 6bc1a183-e050-4bf5-a9cd-ffa3c25c66e5
+		summarizeBy: none
+		sourceColumn: controles_ok
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Total de controles evaluados.
+	column 'Total de controles'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 769101b8-960a-4ac2-ad3d-291d552087f7
+		summarizeBy: none
+		sourceColumn: controles_total
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Momento en que se publicó Gold (UTC).
+	column 'Publicado (UTC)'
+		dataType: dateTime
+		formatString: dd/mm/yyyy HH:mm
+		lineageTag: 5e896489-f7f1-4742-849c-6e66153966fd
+		summarizeBy: none
+		sourceColumn: publicado_utc
+
+		annotation SummarizationSetBy = Automatic
+
+	partition resumen_carga = m
+		mode: import
+		source =
+				let
+				    Origen = Sql.Database("wti3qsrsny5ubkqqyjsvazioli-5kq7ck72oxzenpzzvptoe7fv6q.datawarehouse.fabric.microsoft.com", "LH_Crossref"),
+				    gold_resumen_carga = Origen{[Schema="gold",Item="resumen_carga"]}[Data]
+				in
+				    gold_resumen_carga
+
+	annotation PBI_ResultType = Table
+

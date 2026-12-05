@@ -1,0 +1,905 @@
+/// Tabla de medidas del informe, organizadas en carpetas por bloque del tablero.
+table Medidas
+	lineageTag: 11bbf385-5050-4381-b968-769af6c990c8
+
+	/// DOI registrados por primera vez en Crossref en el contexto actual (revista y semana). Base de la serie semanal.
+	measure 'Publicaciones nuevas' = SUM ( fact_actividad_semanal[publicaciones_nuevas] )
+		formatString: #,0
+		displayFolder: 01. Actividad
+		lineageTag: eeae4579-106a-494c-b621-fa34affb588c
+
+	/// Publicaciones nuevas de la última semana cerrada (semanas_atras = 1). Excluye la semana en curso, que es provisional.
+	measure 'Publicaciones última semana cerrada' = CALCULATE ( [Publicaciones nuevas], REMOVEFILTERS ( dim_semana ), dim_semana[Semanas atrás] = 1 )
+		formatString: #,0
+		displayFolder: 01. Actividad
+		lineageTag: b9dfb581-6c91-43f9-b786-49573fc18898
+
+	/// Promedio semanal de las cuatro semanas cerradas anteriores a la última semana cerrada. Divide siempre entre 4 porque Gold rellena con ceros las semanas sin registros.
+	measure 'Media 4 semanas previas' =
+			DIVIDE (
+			    CALCULATE ( [Publicaciones nuevas], REMOVEFILTERS ( dim_semana ), dim_semana[Semanas atrás] >= 2, dim_semana[Semanas atrás] <= 5 ),
+			    4
+			)
+		formatString: #,0.0
+		displayFolder: 01. Actividad
+		lineageTag: 91db66fc-62ac-41b6-9dff-9858d8935456
+
+	/// Cambio porcentual de la última semana cerrada frente a la media de las cuatro semanas previas. Responde: ¿qué revistas aumentan o reducen su actividad?
+	measure 'Variación frente a la media' = DIVIDE ( [Publicaciones última semana cerrada] - [Media 4 semanas previas], [Media 4 semanas previas] )
+		formatString: +0.0 %;-0.0 %;0.0 %
+		displayFolder: 01. Actividad
+		lineageTag: 3a8cbff6-b46a-4292-a71a-fcf8a558aa12
+
+	/// Publicaciones nuevas de la semana en curso. Dato provisional: la semana todavía no termina.
+	measure 'Publicaciones semana en curso' = CALCULATE ( [Publicaciones nuevas], REMOVEFILTERS ( dim_semana ), dim_semana[Semanas atrás] = 0 )
+		formatString: #,0
+		displayFolder: 01. Actividad
+		lineageTag: 24a0d0e3-dc8d-41f9-980e-5ff134720176
+
+	/// Publicaciones nuevas de todo el periodo observado, incluida la semana en curso.
+	measure 'Publicaciones del periodo' = CALCULATE ( [Publicaciones nuevas], REMOVEFILTERS ( dim_semana ) )
+		formatString: #,0
+		displayFolder: 01. Actividad
+		lineageTag: 26876e8b-2f67-4030-999f-af97638079e2
+
+	/// Menor número de publicaciones nuevas en una semana cerrada del periodo.
+	measure 'Mínimo semanal' =
+			MINX (
+			    CALCULATETABLE ( VALUES ( dim_semana[semana_key] ), REMOVEFILTERS ( dim_semana ), dim_semana[Está cerrada] = TRUE () ),
+			    [Publicaciones nuevas]
+			)
+		formatString: #,0
+		displayFolder: 01. Actividad
+		lineageTag: a70556d7-7f06-472e-b076-3d6a64910f6f
+
+	/// Mayor número de publicaciones nuevas en una semana cerrada del periodo.
+	measure 'Máximo semanal' =
+			MAXX (
+			    CALCULATETABLE ( VALUES ( dim_semana[semana_key] ), REMOVEFILTERS ( dim_semana ), dim_semana[Está cerrada] = TRUE () ),
+			    [Publicaciones nuevas]
+			)
+		formatString: #,0
+		displayFolder: 01. Actividad
+		lineageTag: ada190a8-f62c-4972-a58e-a1bdb4674f24
+
+	/// Devuelve la media de las 4 semanas previas solo en esas cuatro semanas. Se usa como línea de referencia en el gráfico de columnas semanal.
+	measure 'Media 4 semanas (línea)' =
+			VAR s = SELECTEDVALUE ( dim_semana[Semanas atrás] )
+			RETURN IF ( s >= 2 && s <= 5, [Media 4 semanas previas] )
+		formatString: #,0
+		displayFolder: 01. Actividad
+		lineageTag: 4686d4f6-8631-426e-9654-a645d9634901
+
+	/// Color de cada columna semanal: azul petróleo para la semana pasada (el foco), gris muy claro para la semana en curso (provisional) y gris medio para el resto.
+	measure 'Color columna semanal' = SWITCH ( SELECTEDVALUE ( dim_semana[Semanas atrás] ), 1, "#168AA3", 0, "#E9EAEC", "#B4B8BD" )
+		displayFolder: 01. Actividad
+		lineageTag: 49319e1a-5292-47f0-9aba-e04e5054da7f
+
+	/// Número ISO de la última semana cerrada.
+	measure 'Semana cerrada (número)' = CALCULATE ( MAX ( dim_semana[Semana ISO] ), REMOVEFILTERS ( dim_semana ), dim_semana[Semanas atrás] = 1 )
+		formatString: 0
+		displayFolder: 01. Actividad
+		lineageTag: c3312e21-c818-4b76-955a-689a75d52852
+
+	/// Rango de fechas de la última semana cerrada, por ejemplo 23/11 – 29/11.
+	measure 'Semana cerrada (rango)' = CALCULATE ( MAX ( dim_semana[Rango de fechas] ), REMOVEFILTERS ( dim_semana ), dim_semana[Semanas atrás] = 1 )
+		displayFolder: 01. Actividad
+		lineageTag: c4572ae9-0241-446c-ba9e-29cf1950f83b
+
+	/// Revista con la mayor variación frente a su media de 4 semanas dentro de la selección.
+	measure 'Revista con mayor alza' =
+			VAR t = ADDCOLUMNS ( ALLSELECTED ( dim_revista[Revista] ), "@v", [Variación frente a la media] )
+			RETURN MAXX ( TOPN ( 1, t, [@v], DESC ), dim_revista[Revista] )
+		displayFolder: 02. Quién publica más
+		lineageTag: 6315b0e8-e67d-46b7-95ef-e56980a57ab0
+
+	/// Revista con la menor variación (la mayor caída) frente a su media de 4 semanas dentro de la selección.
+	measure 'Revista con mayor caída' =
+			VAR t = ADDCOLUMNS ( ALLSELECTED ( dim_revista[Revista] ), "@v", [Variación frente a la media] )
+			RETURN MAXX ( TOPN ( 1, t, [@v], ASC ), dim_revista[Revista] )
+		displayFolder: 02. Quién publica más
+		lineageTag: 7b095d7e-50ad-4174-a0fa-827a7ef9133e
+
+	/// Publicaciones nuevas contadas en la tabla de detalle (una fila por DOI). Base de las medidas de editoriales, licencias, metadatos e integridad.
+	measure Publicaciones = COUNTROWS ( fact_publicacion )
+		formatString: #,0
+		displayFolder: 03. Editoriales
+		lineageTag: b6f9790c-536c-479f-b233-f1da0de409f2
+
+	/// Participación de cada editorial en las publicaciones nuevas. Responde: ¿qué editoriales concentran más publicaciones?
+	measure '% del total de editoriales' = DIVIDE ( [Publicaciones], CALCULATE ( [Publicaciones], REMOVEFILTERS ( dim_editorial ) ) )
+		formatString: 0.0 %
+		displayFolder: 03. Editoriales
+		lineageTag: d6ca4809-3fab-4494-a549-af4f1107c723
+
+	/// Editorial con más publicaciones nuevas en la selección.
+	measure 'Editorial principal' =
+			VAR t = ADDCOLUMNS ( VALUES ( dim_editorial[Editorial (corta)] ), "@n", [Publicaciones] )
+			RETURN MAXX ( TOPN ( 1, t, [@n], DESC ), dim_editorial[Editorial (corta)] )
+		displayFolder: 03. Editoriales
+		lineageTag: f29382d3-316b-4c52-86c8-d226930c4138
+
+	/// Participación de la editorial principal en las publicaciones nuevas.
+	measure '% editorial principal' = DIVIDE ( MAXX ( VALUES ( dim_editorial[Editorial (corta)] ), [Publicaciones] ), [Publicaciones] )
+		formatString: 0.0 %
+		displayFolder: 03. Editoriales
+		lineageTag: 33039f7b-e2a3-4031-8e68-db28f51caed5
+
+	/// Publicaciones nuevas con licencia Creative Commons.
+	measure 'Publicaciones en acceso abierto' = SUM ( fact_publicacion[es_acceso_abierto] )
+		formatString: #,0
+		displayFolder: 04. Licencias y acceso abierto
+		lineageTag: c710c0e4-fa60-45cd-99ea-3b6c0b9a16b0
+
+	/// Porcentaje de publicaciones nuevas en acceso abierto (licencia Creative Commons).
+	measure '% acceso abierto' = DIVIDE ( [Publicaciones en acceso abierto], [Publicaciones] )
+		formatString: 0.0 %
+		displayFolder: 04. Licencias y acceso abierto
+		lineageTag: d8ba777e-cc35-4f91-880b-99e330598c63
+
+	/// Porcentaje de publicaciones que declaran alguna licencia, abierta o de la editorial. No equivale a acceso abierto.
+	measure '% con licencia' = DIVIDE ( SUM ( fact_publicacion[tiene_licencia] ), [Publicaciones] )
+		formatString: 0.0 %
+		displayFolder: 04. Licencias y acceso abierto
+		lineageTag: ea80b645-ac83-4e6a-9c06-49106da40a85
+
+	/// Participación de cada tipo de licencia dentro de la revista o la selección. Para la barra 100 % apilada.
+	measure '% por licencia' = DIVIDE ( [Publicaciones], CALCULATE ( [Publicaciones], REMOVEFILTERS ( dim_licencia ) ) )
+		formatString: 0.0 %
+		displayFolder: 04. Licencias y acceso abierto
+		lineageTag: 7cc6dfca-fc4f-4aea-a227-f85b0beed3a7
+
+	/// Diferencia entre tener licencia y ser acceso abierto. Alta cuando la editorial usa su propia licencia (por ejemplo, la de minería de texto de Springer Nature).
+	measure 'Brecha licencia vs acceso abierto' = [% con licencia] - [% acceso abierto]
+		formatString: 0.0 %
+		displayFolder: 04. Licencias y acceso abierto
+		lineageTag: 9da5c29e-1456-426d-a541-05a5e4fee2cd
+
+	/// Porcentaje de publicaciones con al menos un autor identificado con ORCID.
+	measure '% con ORCID' = DIVIDE ( SUM ( fact_publicacion[tiene_orcid] ), [Publicaciones] )
+		formatString: 0.0 %
+		displayFolder: 05. Metadatos
+		lineageTag: c8267529-f780-44bb-8a3c-22a4997e04fc
+
+	/// Porcentaje de publicaciones cuyo resumen (abstract) está depositado en Crossref.
+	measure '% con resumen' = DIVIDE ( SUM ( fact_publicacion[tiene_resumen] ), [Publicaciones] )
+		formatString: 0.0 %
+		displayFolder: 05. Metadatos
+		lineageTag: 62f37bde-f139-49e5-97d1-d157c3e59919
+
+	/// Porcentaje de publicaciones que declaran al menos un financiador.
+	measure '% con financiador' = DIVIDE ( CALCULATE ( [Publicaciones], fact_publicacion[num_financiadores] > 0 ), [Publicaciones] )
+		formatString: 0.0 %
+		displayFolder: 05. Metadatos
+		lineageTag: 2e63b56d-9a62-47eb-b308-7d0db066295b
+
+	/// Porcentaje de publicaciones con fechas de recibido y aceptado coherentes.
+	measure '% con fechas de revisión' = DIVIDE ( COUNT ( fact_publicacion[Días de revisión] ), [Publicaciones] )
+		formatString: 0.0 %
+		displayFolder: 05. Metadatos
+		lineageTag: ff487c5c-f0c0-4c94-90f5-8d8aa190ecce
+
+	/// Mediana de días entre la recepción y la aceptación del manuscrito. Solo cuenta publicaciones con ambas fechas.
+	measure 'Mediana días de revisión' = MEDIAN ( fact_publicacion[Días de revisión] )
+		formatString: #,0
+		displayFolder: 06. Revisión
+		lineageTag: 418ec571-353d-40ff-98ee-cc8318cc6720
+
+	/// Mediana de revisión expresada en meses (30,44 días por mes).
+	measure 'Meses de revisión (mediana)' = DIVIDE ( [Mediana días de revisión], 30.44 )
+		formatString: 0.0
+		displayFolder: 06. Revisión
+		lineageTag: cc10e8d7-78f1-494f-9a06-f308f1fae2e0
+
+	/// Publicaciones que permiten calcular el tiempo de revisión.
+	measure 'Publicaciones con fechas de revisión' = COUNT ( fact_publicacion[Días de revisión] )
+		formatString: #,0
+		displayFolder: 06. Revisión
+		lineageTag: 18850a2d-0c3f-463b-abb2-751305e7d94c
+
+	/// Revista con la mayor mediana de días de revisión en la selección.
+	measure 'Revista más lenta' =
+			VAR t = FILTER ( ADDCOLUMNS ( ALLSELECTED ( dim_revista[Revista] ), "@m", [Mediana días de revisión] ), NOT ISBLANK ( [@m] ) )
+			RETURN MAXX ( TOPN ( 1, t, [@m], DESC ), dim_revista[Revista] )
+		displayFolder: 06. Revisión
+		lineageTag: c1cd1827-d714-44b0-ae9c-6405075d65c4
+
+	/// Revista con la menor mediana de días de revisión en la selección.
+	measure 'Revista más rápida' =
+			VAR t = FILTER ( ADDCOLUMNS ( ALLSELECTED ( dim_revista[Revista] ), "@m", [Mediana días de revisión] ), NOT ISBLANK ( [@m] ) )
+			RETURN MAXX ( TOPN ( 1, t, [@m], ASC ), dim_revista[Revista] )
+		displayFolder: 06. Revisión
+		lineageTag: 31716294-8561-4a3a-a796-ae96125b4fe5
+
+	/// Publicaciones distintas que declaran al financiador del contexto. Cuenta cada publicación una sola vez aunque el organismo aparezca con dos variantes de nombre.
+	measure 'Publicaciones financiadas' = DISTINCTCOUNT ( puente_publicacion_financiador[publicacion_key] )
+		formatString: #,0
+		displayFolder: 07. Financiadores
+		lineageTag: f6d1533c-45f9-424b-ac4d-b111e1731a51
+
+	/// Azul petróleo para el financiador con más artículos y gris para el resto. Incluye en ALLSELECTED la columna del eje (financiador_corto).
+	measure 'Color financiador' =
+			VAR v = [Publicaciones financiadas]
+			VAR mx = MAXX ( ALLSELECTED ( dim_financiador[Financiador (abreviado)] ), [Publicaciones financiadas] )
+			RETURN IF ( v = mx, "#168AA3", "#B4B8BD" )
+		displayFolder: 07. Financiadores
+		lineageTag: fca54206-3753-4752-918d-1bf94f95fd09
+
+	/// Financiador (nombre corto con país) que aparece en más artículos de la selección.
+	measure 'Financiador principal' =
+			VAR t = ADDCOLUMNS ( VALUES ( dim_financiador[Financiador (abreviado)] ), "@n", [Publicaciones financiadas] )
+			RETURN MAXX ( TOPN ( 1, t, [@n], DESC ), dim_financiador[Financiador (abreviado)] )
+		displayFolder: 07. Financiadores
+		lineageTag: 4a1f33d5-74c7-448a-8e00-e00167d3345f
+
+	/// Publicaciones del financiador principal.
+	measure 'Publicaciones del financiador principal' = MAXX ( VALUES ( dim_financiador[Financiador (abreviado)] ), [Publicaciones financiadas] )
+		formatString: #,0
+		displayFolder: 07. Financiadores
+		lineageTag: 11013ef0-184d-455c-87ba-8dfdf465cacf
+
+	/// Suma de las publicaciones de los financiadores en los puestos 2 a 5, para comparar con el principal.
+	measure 'Publicaciones de los 4 siguientes' =
+			VAR t = ADDCOLUMNS ( VALUES ( dim_financiador[Financiador (abreviado)] ), "@n", [Publicaciones financiadas] )
+			VAR top5 = TOPN ( 5, t, [@n], DESC )
+			RETURN SUMX ( top5, [@n] ) - MAXX ( top5, [@n] )
+		formatString: #,0
+		displayFolder: 07. Financiadores
+		lineageTag: c6f6b820-2e8c-4c27-b4ed-ad0007dbb497
+
+	/// Fe de erratas publicadas (Author Correction, Publisher Correction, Erratum, Corrigendum).
+	measure Correcciones = CALCULATE ( [Publicaciones], fact_publicacion[Tipo de contenido] = "Corrección" ) + 0
+		formatString: #,0
+		displayFolder: 08. Integridad
+		lineageTag: c4df7039-9e76-48d7-8122-05f19acaf5f3
+
+	/// Avisos de retractación: la revista retira un artículo publicado.
+	measure Retractaciones = CALCULATE ( [Publicaciones], fact_publicacion[Tipo de contenido] = "Retractación" ) + 0
+		formatString: #,0
+		displayFolder: 08. Integridad
+		lineageTag: 0afd658c-4ec3-4208-9e70-8a926221f1eb
+
+	/// Expresiones de preocupación y notas del editor: la revista advierte sobre un artículo sin retirarlo todavía.
+	measure 'Alertas editoriales' = CALCULATE ( [Publicaciones], fact_publicacion[Tipo de contenido] = "Alerta editorial" ) + 0
+		formatString: #,0
+		displayFolder: 08. Integridad
+		lineageTag: 5160d274-8692-4503-8063-f77042e6e1f7
+
+	/// Retractaciones por cada 1.000 publicaciones nuevas, para comparar revistas de tamaño distinto.
+	measure 'Retractaciones por cada 1.000' = DIVIDE ( [Retractaciones], [Publicaciones] ) * 1000
+		formatString: 0.0
+		displayFolder: 08. Integridad
+		lineageTag: 68774387-6f8e-4f23-b262-d7399ed9c214
+
+	/// Revista con más retractaciones y alertas editoriales en la selección.
+	measure 'Revista con más retractaciones' =
+			VAR t = ADDCOLUMNS ( ALLSELECTED ( dim_revista[Revista] ), "@r", [Retractaciones] + [Alertas editoriales] )
+			RETURN MAXX ( TOPN ( 1, t, [@r], DESC ), dim_revista[Revista] )
+		displayFolder: 08. Integridad
+		lineageTag: 8ec24fa7-c628-4bb9-a032-200a1f2157a1
+
+	/// Título de la publicación con más autores de la última semana cerrada (excluye correcciones, retractaciones y alertas).
+	measure 'Destacado · título' =
+			VAR t =
+			    TOPN ( 1,
+			        CALCULATETABLE ( fact_publicacion, REMOVEFILTERS ( dim_semana ), dim_semana[Semanas atrás] = 1, fact_publicacion[Tipo de contenido] = "Publicación" ),
+			        fact_publicacion[Autores], DESC, fact_publicacion[DOI], ASC )
+			RETURN MAXX ( t, fact_publicacion[Título] )
+		displayFolder: 09. Destacado
+		lineageTag: 668b040f-6b39-4c06-907b-d4f02bd59443
+
+	/// Revista de la publicación destacada.
+	measure 'Destacado · revista' =
+			VAR t =
+			    TOPN ( 1,
+			        CALCULATETABLE ( fact_publicacion, REMOVEFILTERS ( dim_semana ), dim_semana[Semanas atrás] = 1, fact_publicacion[Tipo de contenido] = "Publicación" ),
+			        fact_publicacion[Autores], DESC, fact_publicacion[DOI], ASC )
+			RETURN MAXX ( t, RELATED ( dim_revista[Revista] ) )
+		displayFolder: 09. Destacado
+		lineageTag: 9470ea45-0cd1-44da-9d4a-6b8c388fedbf
+
+	/// Número de autores de la publicación destacada.
+	measure 'Destacado · autores' =
+			VAR t =
+			    TOPN ( 1,
+			        CALCULATETABLE ( fact_publicacion, REMOVEFILTERS ( dim_semana ), dim_semana[Semanas atrás] = 1, fact_publicacion[Tipo de contenido] = "Publicación" ),
+			        fact_publicacion[Autores], DESC, fact_publicacion[DOI], ASC )
+			RETURN MAXX ( t, fact_publicacion[Autores] )
+		formatString: #,0
+		displayFolder: 09. Destacado
+		lineageTag: 7032d681-1d70-4be5-a036-fbfd0599a34c
+
+	/// Días de recibido a aceptado de la publicación destacada (vacío si la editorial no publica las fechas).
+	measure 'Destacado · días de revisión' =
+			VAR t =
+			    TOPN ( 1,
+			        CALCULATETABLE ( fact_publicacion, REMOVEFILTERS ( dim_semana ), dim_semana[Semanas atrás] = 1, fact_publicacion[Tipo de contenido] = "Publicación" ),
+			        fact_publicacion[Autores], DESC, fact_publicacion[DOI], ASC )
+			RETURN MAXX ( t, fact_publicacion[Días de revisión] )
+		formatString: #,0
+		displayFolder: 09. Destacado
+		lineageTag: 6bf3e4bf-0e29-40b6-8f3f-ced2235f677c
+
+	/// Licencia de la publicación destacada.
+	measure 'Destacado · licencia' =
+			VAR t =
+			    TOPN ( 1,
+			        CALCULATETABLE ( fact_publicacion, REMOVEFILTERS ( dim_semana ), dim_semana[Semanas atrás] = 1, fact_publicacion[Tipo de contenido] = "Publicación" ),
+			        fact_publicacion[Autores], DESC, fact_publicacion[DOI], ASC )
+			RETURN MAXX ( t, RELATED ( dim_licencia[Licencia] ) )
+		displayFolder: 09. Destacado
+		lineageTag: 2550b156-cfde-4500-b364-f329e8bf14f9
+
+	/// DOI de la publicación destacada.
+	measure 'Destacado · DOI' =
+			VAR t =
+			    TOPN ( 1,
+			        CALCULATETABLE ( fact_publicacion, REMOVEFILTERS ( dim_semana ), dim_semana[Semanas atrás] = 1, fact_publicacion[Tipo de contenido] = "Publicación" ),
+			        fact_publicacion[Autores], DESC, fact_publicacion[DOI], ASC )
+			RETURN MAXX ( t, fact_publicacion[DOI] )
+		displayFolder: 09. Destacado
+		lineageTag: 1ff964f1-fba4-4d8b-9cc5-28b1564d1e24
+
+	/// Controles de calidad con resultado OK en la última ejecución.
+	measure 'Controles OK' = CALCULATE ( COUNTROWS ( fact_controles_actuales ), fact_controles_actuales[Resultado] = "OK" ) + 0
+		formatString: #,0
+		displayFolder: 10. Calidad
+		lineageTag: b7343cca-bba1-46ca-b8ff-fe5f7c3df59a
+
+	/// Controles con resultado AVISO: la carga se publicó, pero hay algo que revisar.
+	measure 'Controles en aviso' = CALCULATE ( COUNTROWS ( fact_controles_actuales ), fact_controles_actuales[Resultado] = "AVISO" ) + 0
+		formatString: #,0
+		displayFolder: 10. Calidad
+		lineageTag: b8509343-fffc-47b6-a473-42a6adfd6c17
+
+	/// Controles con resultado FALLO. Si hay alguno, Gold no se publicó en esa ejecución.
+	measure 'Controles en fallo' = CALCULATE ( COUNTROWS ( fact_controles_actuales ), fact_controles_actuales[Resultado] = "FALLO" ) + 0
+		formatString: #,0
+		displayFolder: 10. Calidad
+		lineageTag: ff919b79-90a6-47f8-ac61-919080208c0b
+
+	/// Total de controles evaluados en la última ejecución.
+	measure 'Controles totales' = COUNTROWS ( fact_controles_actuales )
+		formatString: #,0
+		displayFolder: 10. Calidad
+		lineageTag: 34cb8a23-cf9b-4628-8e54-97924731922f
+
+	/// Texto del botón que abre el panel «¿Por qué confiar en estos datos?», por ejemplo ✓ Datos verificados · 10 de 10 controles · actualizado el 05/12.
+	measure 'Texto botón calidad' =
+			VAR f = CALCULATE ( MAX ( fact_ejecuciones[Ventana hasta (UTC)] ), fact_ejecuciones[Estado] = "CORRECTA" ) - 5 / 24
+			RETURN
+			    IF ( [Controles OK] = [Controles totales], "✓ Datos verificados", "! Revisar datos" )
+			        & " · " & [Controles OK] & " de " & [Controles totales] & " controles · actualizado el " & FORMAT ( f, "dd/mm" )
+		displayFolder: 10. Calidad
+		lineageTag: 0edb1ca1-7eeb-435b-94ea-63ec42716524
+
+	/// Verde si todos los controles están en OK, dorado si hay avisos y rojo si hay fallos.
+	measure 'Color estado calidad' = SWITCH ( TRUE (), [Controles en fallo] > 0, "#EF3340", [Controles en aviso] > 0, "#FFA300", "#00AB84" )
+		displayFolder: 10. Calidad
+		lineageTag: ee7cd49a-678a-4011-a03a-3e2a20b47b7f
+
+	/// Fecha y hora (Lima, UTC−5) hasta la que llegan los datos de la última carga correcta.
+	measure 'Datos al (Lima)' =
+			VAR f = CALCULATE ( MAX ( fact_ejecuciones[Ventana hasta (UTC)] ), fact_ejecuciones[Estado] = "CORRECTA" ) - 5 / 24
+			RETURN IF ( NOT ISBLANK ( f ), "Datos al " & FORMAT ( f, "dd/mm" ) & " · " & FORMAT ( f, "HH:mm" ) & " (Lima)" )
+		displayFolder: 10. Calidad
+		lineageTag: 2ccfe589-bdfb-4746-bc6d-b8bbfb586c38
+
+	/// Horas transcurridas desde la última carga correcta. Indicador de frescura: con carga diaria debería ser menor que 30.
+	measure 'Horas desde la última carga' =
+			VAR f = CALCULATE ( MAX ( fact_ejecuciones[Ventana hasta (UTC)] ), fact_ejecuciones[Estado] = "CORRECTA" )
+			RETURN IF ( NOT ISBLANK ( f ), DATEDIFF ( f, UTCNOW (), HOUR ) )
+		formatString: #,0
+		displayFolder: 10. Calidad
+		lineageTag: 6d3eeeed-36d7-41dc-9441-949901b94263
+
+	/// Estado de la ejecución más reciente: CORRECTA, FALLIDA, INTERRUMPIDA o EN_CURSO. No es una pregunta de negocio: indica si el informe está vigente.
+	measure 'Estado última carga' = CALCULATE ( MAX ( fact_ejecuciones[Estado] ), fact_ejecuciones[Es la última] = TRUE () )
+		displayFolder: 10. Calidad
+		lineageTag: 6390bb0c-37f4-4d2a-aac2-2a3c5589b92f
+
+	/// Registros leídos de la API en la ejecución más reciente.
+	measure 'Registros leídos (última carga)' = CALCULATE ( SUM ( fact_ejecuciones[Filas leídas] ), fact_ejecuciones[Es la última] = TRUE () )
+		formatString: #,0
+		displayFolder: 10. Calidad
+		lineageTag: 52415206-fc89-41c0-9e4e-2d1273e09e5f
+
+	/// Registros rechazados en Silver en la ejecución más reciente.
+	measure 'Registros rechazados (última carga)' = CALCULATE ( SUM ( fact_ejecuciones[Filas rechazadas] ), fact_ejecuciones[Es la última] = TRUE () ) + 0
+		formatString: #,0
+		displayFolder: 10. Calidad
+		lineageTag: 5c543118-cf34-4abb-999e-50f20b7ce518
+
+	/// Páginas consultadas a la API en la ejecución más reciente.
+	measure 'Páginas (última carga)' = CALCULATE ( SUM ( fact_ejecuciones[Páginas] ), fact_ejecuciones[Es la última] = TRUE () )
+		formatString: #,0
+		displayFolder: 10. Calidad
+		lineageTag: b58fa4f0-7a5f-4206-85a0-633551a94d21
+
+	/// Duración en minutos de la ejecución más reciente.
+	measure 'Duración última carga (min)' = CALCULATE ( SUM ( fact_ejecuciones[Duración (min)] ), fact_ejecuciones[Es la última] = TRUE () )
+		formatString: #,0.0
+		displayFolder: 10. Calidad
+		lineageTag: 50b2a4f4-1c53-47bf-a5e3-33bb9cc31b92
+
+	/// Obras creadas antes del periodo observado que la editorial volvió a depositar. Están en Silver pero no cuentan como publicaciones nuevas.
+	measure 'Obras antiguas excluidas' = SUM ( resumen_carga[Obras antiguas actualizadas] )
+		formatString: #,0
+		displayFolder: 10. Calidad
+		lineageTag: 6e99edec-ef77-409a-b542-faec7e8fafe6
+
+	/// Semanas del periodo observado, incluida la semana en curso.
+	measure 'Semanas observadas' = MAX ( resumen_carga[Semanas] )
+		formatString: #,0
+		displayFolder: 10. Calidad
+		lineageTag: 976a3b09-c3cb-4b5b-a7be-d775f5a86e4f
+
+	/// Subtítulo del tablero en lenguaje simple. Cambia cuando se elige una revista.
+	measure Titular =
+			VAR r = COUNTROWS ( VALUES ( dim_revista[Revista] ) )
+			RETURN
+			    IF (
+			        r = 1,
+			        SELECTEDVALUE ( dim_revista[Revista] ) & ": lo que publicó en las últimas " & [Semanas observadas] & " semanas, con datos públicos de Crossref.",
+			        "Seguimos cada día a " & r & " de las revistas científicas más conocidas del mundo con datos públicos de Crossref."
+			    )
+		displayFolder: 11. Textos
+		lineageTag: 0fcc404b-bec0-46e1-85fa-8a4f2f997ee6
+
+	/// Titular del gráfico semanal en lenguaje simple, con el rango redondeado de las semanas cerradas.
+	measure 'Título actividad semanal' = "Cada semana se publican entre " & [Rango semanal (texto)] & " artículos nuevos"
+		displayFolder: 11. Textos
+		lineageTag: d21f397d-62e4-4001-a15b-cee7f8897870
+
+	/// Titular del gráfico de tiempo de aprobación: la revista más lenta frente a la más rápida, en meses (mediana).
+	measure 'Título revisión' =
+			VAR lenta = [Revista más lenta]
+			VAR rapida = [Revista más rápida]
+			VAR ml = CALCULATE ( [Meses de revisión (mediana)], dim_revista[Revista] = lenta )
+			VAR mr = CALCULATE ( [Meses de revisión (mediana)], dim_revista[Revista] = rapida )
+			VAR txt = IF ( ROUND ( ml, 0 ) > ml, "casi ", IF ( ROUND ( ml, 0 ) < ml, "más de ", "" ) ) & FORMAT ( ROUND ( ml, 0 ), "0" ) & " meses"
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( lenta ), SELECTEDVALUE ( dim_revista[Revista], "La selección" ) & " no publica las fechas de recibido y aceptado",
+			        lenta = rapida, "En " & lenta & ", un artículo espera " & txt & " para ser aceptado",
+			        "En " & lenta & ", un artículo espera " & txt & " para ser aceptado; en " & rapida & ", " & FORMAT ( ROUND ( mr, 0 ), "0" )
+			    )
+		displayFolder: 11. Textos
+		lineageTag: cf66ffb0-8f93-47ee-8a18-df214d4354e5
+
+	/// Titular del gráfico de financiadores: el país del financiador principal y, si supera a los cuatro siguientes juntos, qué países deja atrás.
+	measure 'Título financiadores' =
+			VAR t = FILTER ( ADDCOLUMNS ( VALUES ( dim_financiador[Financiador (abreviado)] ), "@n", [Publicaciones financiadas] ), NOT ISBLANK ( [@n] ) )
+			VAR top5 = TOPN ( 5, t, [@n], DESC )
+			VAR lider = MAXX ( TOPN ( 1, top5, [@n], DESC ), dim_financiador[Financiador (abreviado)] )
+			VAR nl = MAXX ( top5, [@n] )
+			VAR resto = SUMX ( top5, [@n] ) - nl
+			VAR paisL = CALCULATE ( MAX ( dim_financiador[País] ), dim_financiador[Financiador (abreviado)] = lider )
+			VAR otros = FILTER ( top5, dim_financiador[Financiador (abreviado)] <> lider )
+			VAR conPais = ADDCOLUMNS ( otros, "@p", CALCULATE ( MAX ( dim_financiador[País] ) ) )
+			VAR paises = FILTER ( GROUPBY ( conPais, [@p], "@m", MAXX ( CURRENTGROUP (), [@n] ) ), [@p] <> paisL )
+			VAR k = COUNTROWS ( paises )
+			VAR lista = CONCATENATEX ( paises, [@p], ", ", [@m], DESC )
+			VAR lista2 = IF ( k > 1, SUBSTITUTE ( lista, ", ", " y ", k - 1 ), lista )
+			VAR unaRevista = COUNTROWS ( VALUES ( dim_revista[Revista] ) ) = 1
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( nl ), SELECTEDVALUE ( dim_revista[Revista], "La selección" ) & " no informa quién financia sus artículos",
+			        unaRevista, "En " & SELECTEDVALUE ( dim_revista[Revista] ) & ", el principal financiador es " & paisL,
+			        nl > resto && k > 0, paisL & " financia más artículos que " & lista2 & " juntos",
+			        paisL & " es el principal financiador"
+			    )
+		displayFolder: 11. Textos
+		lineageTag: b2ca1b29-ba34-432c-8cf1-4add988307a2
+
+	/// Tarjeta HTML «La semana pasada»: artículos nuevos de la semana pasada, cambio frente a lo habitual (promedio de las 4 semanas anteriores), semana en curso y total del periodo.
+	measure 'HTML KPI actividad' =
+			VAR ultima = [Publicaciones última semana cerrada]
+			VAR media = [Media 4 semanas previas]
+			VAR v = [Variación frente a la media]
+			VAR baja = v < 0
+			RETURN
+			"<style>*{margin:0;padding:0;box-sizing:border-box}.k{font-family:'Segoe UI',sans-serif;color:#1C1E21;height:100vh;min-height:300px;overflow:hidden}"
+			& ".q{font-size:13px;font-weight:600;color:#8A8F96}.big{font-size:84px;font-weight:700;line-height:1;letter-spacing:-.03em;margin-top:12px}.l{font-size:20px;font-weight:600;margin-top:8px}"
+			& ".p{display:inline-block;margin-top:14px;font-size:16px;font-weight:600;padding:7px 12px;border-radius:10px;background:#E1F1F5;color:#0A6C84}"
+			& ".n{font-size:13.5px;color:#5B6067;margin-top:6px}.m{display:flex;margin-top:14px;border-top:1px solid #E2E2DF}.m div{flex:1;padding-top:12px}.m div+div{border-left:1px solid #E2E2DF;padding-left:18px}"
+			& ".m b{font-size:26px;font-weight:700;display:block}.m span{font-size:13px;color:#8A8F96}</style>"
+			& "<div class='k'><div class='q'>La semana pasada</div><div class='big'>" & FORMAT ( ultima, "#,0" ) & "</div><div class='l'>artículos nuevos</div>"
+			& "<div class='p'>" & IF ( baja, "&#9660; ", "&#9650; " ) & FORMAT ( ABS ( v ), "0 %" ) & IF ( baja, " menos", " más" ) & " que lo habitual</div>"
+			& "<div class='n'>Lo habitual: " & FORMAT ( media, "#,0" ) & " por semana (promedio de las 4 anteriores)</div>"
+			& "<div class='m'><div><b>" & FORMAT ( [Publicaciones semana en curso], "#,0" ) & "</b><span>esta semana (va en curso)</span></div><div><b>" & FORMAT ( [Publicaciones del periodo], "#,0" ) & "</b><span>en las últimas " & [Semanas observadas] & " semanas</span></div></div></div>"
+		displayFolder: 12. HTML
+		lineageTag: c5347ad7-53f8-4733-b166-d3d654b53ef6
+
+	/// Panel HTML «¿Por qué confiar en estos datos?»: los 10 controles de calidad explicados en lenguaje simple, con su resultado y los datos de la última carga. Se abre con el botón de datos verificados (marcadores).
+	measure 'HTML panel calidad' =
+			VAR ok = [Controles OK]
+			VAR tot = [Controles totales]
+			VAR filas =
+			    CONCATENATEX ( dim_control,
+			        VAR res = CALCULATE ( MAX ( fact_controles_actuales[Resultado] ) )
+			        VAR obs = CALCULATE ( MAX ( fact_controles_actuales[Observado] ) )
+			        VAR umb = CALCULATE ( MAX ( fact_controles_actuales[Umbral] ) )
+			        VAR fobs = FORMAT ( obs, IF ( obs = INT ( obs ), "0", "0.0#" ) )
+			        VAR fumb = FORMAT ( umb, IF ( umb = INT ( umb ), "0", "0.0#" ) )
+			        VAR cid = dim_control[ID de control]
+			        VAR titulo = SWITCH ( cid, "C01", "Se consultaron las " & FORMAT ( umb, "0" ) & " revistas", "C02", "Se leyeron todas las páginas", "C03", "No se perdió ningún registro", "C04", "Cada registro tiene explicación", "C05", "Sin registros defectuosos", "C06", "Sin artículos duplicados", "C07", "Todas las semanas están completas", "C08", "Los totales cuadran entre capas", "C09", "No hay datos sueltos", "C10", "No quedaron días sin revisar", dim_control[Regla] )
+			        VAR detalle = SWITCH ( cid, "C01", "ninguna quedó sin respuesta", "C02", "lo leído coincide con lo que informa Crossref", "C03", FORMAT ( obs, "#,0" ) & " leídos, " & FORMAT ( umb, "#,0" ) & " guardados", "C04", "aceptados + rechazados = recibidos", "C05", fobs & " % rechazados (el límite es " & fumb & " %)", "C06", "cada artículo aparece una sola vez", "C07", "revistas × semanas: " & FORMAT ( obs, "#,0" ), "C08", FORMAT ( obs, "#,0" ) & " en origen y en el tablero", "C09", "todo está bien conectado", "C10", "cada carga se solapa con la anterior", dim_control[Descripción] )
+			        VAR col = SWITCH ( res, "OK", "#2F3237", "AVISO", "#B7791F", "#B42318" )
+			        VAR ico = SWITCH ( res, "OK", "&#10003;", "AVISO", "!", "&#10005;" )
+			        RETURN "<div class='c'><i style='background:" & col & "'>" & ico & "</i><p>" & titulo & "<span>" & detalle & "</span></p></div>",
+			        "", dim_control[control_key], ASC )
+			VAR dato = "<div><b>"
+			RETURN
+			"<style>*{margin:0;padding:0;box-sizing:border-box}.p{position:relative;font-family:'Segoe UI',sans-serif;color:#1C1E21;height:100vh;min-height:640px;background:#FFFFFF;border-radius:26px;padding:34px 38px;overflow:hidden}"
+			& ".q{font-size:13px;font-weight:600;color:#8A8F96}h2{font-size:28px;font-weight:700;margin-top:6px}.n{font-size:13.5px;color:#5B6067;margin-top:6px}"
+			& ".g{display:grid;grid-template-columns:1fr 1fr;gap:10px 26px;margin-top:22px}.c{display:flex;gap:12px;align-items:flex-start;font-size:15.5px;line-height:1.35;padding:10px 0;border-bottom:1px solid #ECECEA}"
+			& ".c i{flex:none;width:24px;height:24px;border-radius:50%;color:#FFFFFF;display:inline-grid;place-items:center;font-style:normal;font-size:13px;font-weight:700}.c span{color:#8A8F96;font-size:13px;display:block}"
+			& ".x{position:absolute;right:24px;top:22px;width:38px;height:38px;border-radius:50%;border:1px solid #D0D1CF;background:#FFFFFF;display:flex;align-items:center;justify-content:center;font-size:16px;color:#1C1E21}"
+			& ".s{display:flex;gap:12px;margin-top:22px}.s div{flex:1;background:#F4F4F2;border-radius:12px;padding:12px 14px}.s b{font-size:22px;display:block}.s span{font-size:12.5px;color:#8A8F96}</style>"
+			& "<div class='p'><div class='x'>&#10005;</div><div class='q'>¿Por qué confiar en estos datos?</div><h2>Cada día el proceso revisa " & tot & " cosas antes de publicar</h2>"
+			& "<div class='n'>Si alguna falla, el tablero no se actualiza y llega un aviso por correo. " & IF ( ok = tot, "La última carga pasó las " & tot & ".", "En la última carga, " & ( tot - ok ) & " requieren revisión." ) & "</div>"
+			& "<div class='g'>" & filas & "</div><div class='s'>"
+			& dato & FORMAT ( [Duración última carga (min)], "0" ) & " min</b><span>dura la actualización</span></div>"
+			& dato & FORMAT ( [Registros leídos (última carga)], "#,0" ) & "</b><span>registros revisados</span></div>"
+			& dato & FORMAT ( [Obras antiguas excluidas], "#,0" ) & "</b><span>artículos antiguos descartados (no son nuevos)</span></div>"
+			& "<div><b>08:00</b><span>hora de Lima, todos los días</span></div></div></div>"
+		displayFolder: 12. HTML
+		lineageTag: 254aadf9-51a2-478a-8a35-4f2f5f9d561a
+
+	/// Rango semanal redondeado según el tamaño de la revista (de 10, 50 o 100 en 100), por ejemplo 1,300 y 1,800.
+	measure 'Rango semanal (texto)' =
+			VAR lo = [Mínimo semanal]
+			VAR hi = [Máximo semanal]
+			VAR paso = SWITCH ( TRUE (), hi < 200, 10, hi < 1000, 50, 100 )
+			RETURN FORMAT ( FLOOR ( lo, paso ), "#,0" ) & " y " & FORMAT ( CEILING ( hi, paso ), "#,0" )
+		displayFolder: 11. Textos
+		lineageTag: 7b6c5835-20ff-4b63-a36d-3afa802f1ab8
+
+	/// Qué parte de todos los artículos nuevos del periodo publica cada revista.
+	measure '% de los artículos' = DIVIDE ( [Publicaciones del periodo], CALCULATE ( [Publicaciones del periodo], REMOVEFILTERS ( dim_revista ) ) )
+		formatString: 0 %
+		displayFolder: 02. Quién publica más
+		lineageTag: 26ed2094-2145-4733-ac7e-deae1413be00
+
+	/// Cambio de la semana pasada frente al promedio de las 4 anteriores, con flecha (▲ sube, ▼ baja).
+	measure 'Cambio semana pasada (texto)' =
+			VAR v = [Variación frente a la media]
+			RETURN IF ( NOT ISBLANK ( v ), IF ( v < 0, "▼ ", "▲ " ) & FORMAT ( ABS ( v ), "0 %" ) )
+		displayFolder: 02. Quién publica más
+		lineageTag: c757e5f3-1ed7-4b43-bb90-d3c849f8fce9
+
+	/// Azul petróleo para la revista que más publica y gris para el resto. ALLSELECTED incluye revista y orden porque el eje ordena por orden.
+	measure 'Color barra revista' =
+			VAR mx = MAXX ( ALLSELECTED ( dim_revista[Revista], dim_revista[orden] ), [% de los artículos] )
+			RETURN IF ( [% de los artículos] = mx, "#168AA3", "#B4B8BD" )
+		displayFolder: 02. Quién publica más
+		lineageTag: 0fa3d9d9-3a49-4dde-b251-c71a4741e0fa
+
+	/// Azul petróleo para las revistas donde menos de la mitad se puede leer gratis (la excepción que cuenta el titular) y gris oscuro para el resto.
+	measure 'Color acceso abierto' = IF ( [% acceso abierto] < 0.5, "#168AA3", "#6E737A" )
+		displayFolder: 04. Licencias y acceso abierto
+		lineageTag: d68cc36e-d6df-4911-af5f-ccd0646d0fec
+
+	/// Azul petróleo para la revista que más tarda en aprobar artículos y gris oscuro para el resto. ALLSELECTED incluye revista y orden porque el eje ordena por orden.
+	measure 'Color revisión' =
+			VAR mx = MAXX ( ALLSELECTED ( dim_revista[Revista], dim_revista[orden] ), [Mediana días de revisión] )
+			RETURN IF ( [Mediana días de revisión] = mx, "#168AA3", "#6E737A" )
+		displayFolder: 06. Revisión
+		lineageTag: 576d9709-ccf7-4714-9b99-3b63c6d5820c
+
+	/// Etiqueta del tiempo de aprobación en meses redondeados, o «no publica estas fechas».
+	measure 'Meses de revisión (texto)' =
+			VAR m = [Meses de revisión (mediana)]
+			RETURN IF ( ISBLANK ( m ), "no publica estas fechas", FORMAT ( ROUND ( m, 0 ), "0" ) & " meses" )
+		displayFolder: 06. Revisión
+		lineageTag: 3ce29799-78d5-4089-b45a-6258dfeae596
+
+	/// Titular del bloque «¿Quién publica más?»: la revista líder (o la elegida) y cuántos de cada 10 artículos publica.
+	measure 'Título quién publica' =
+			VAR una = COUNTROWS ( VALUES ( dim_revista[Revista] ) ) = 1
+			VAR t = ADDCOLUMNS ( ALL ( dim_revista[Revista] ), "@p", [% de los artículos] )
+			VAR r = IF ( una, SELECTEDVALUE ( dim_revista[Revista] ), MAXX ( TOPN ( 1, t, [@p], DESC ), dim_revista[Revista] ) )
+			VAR p = MAXX ( FILTER ( t, dim_revista[Revista] = r ), [@p] )
+			RETURN IF ( p >= 0.15, r & " publica " & ROUND ( p * 10, 0 ) & " de cada 10 artículos", r & " publica el " & FORMAT ( p, "0 %" ) & " de los artículos" )
+		displayFolder: 11. Textos
+		lineageTag: 63804822-586d-4d84-86ff-c5e8d0eb38fb
+
+	/// Titular del bloque «¿Se pueden leer gratis?»: cuántos de cada 10 artículos son de acceso abierto y qué revistas son la excepción.
+	measure 'Título gratis' =
+			VAR una = COUNTROWS ( VALUES ( dim_revista[Revista] ) ) = 1
+			VAR p = [% acceso abierto]
+			VAR n = ROUND ( p * 10, 0 )
+			VAR exc = FILTER ( ADDCOLUMNS ( VALUES ( dim_revista[Revista] ), "@a", [% acceso abierto] ), [@a] < 0.5 )
+			VAR k = COUNTROWS ( exc )
+			VAR lista = CONCATENATEX ( exc, dim_revista[Revista], ", ", [@a], DESC )
+			VAR lista2 = IF ( k > 1, SUBSTITUTE ( lista, ", ", " y ", k - 1 ), lista )
+			RETURN
+			    IF (
+			        una,
+			        "En " & SELECTEDVALUE ( dim_revista[Revista] ) & ", el " & FORMAT ( p, "0 %" ) & " se puede leer gratis",
+			        n & " de cada 10 se pueden leer gratis" & IF ( k > 0, "… salvo en " & lista2 )
+			    )
+		displayFolder: 11. Textos
+		lineageTag: b466ed4e-4a7a-4bda-abce-973a1497a075
+
+	/// Texto del dato curioso «Récord de la semana»: la publicación con más autores de la semana pasada.
+	measure 'Texto récord' =
+			VAR tit = [Destacado · título]
+			VAR corto = IF ( LEN ( tit ) > 95, LEFT ( tit, 92 ) & "…", tit )
+			RETURN IF ( NOT ISBLANK ( tit ), "firmaron un solo artículo en " & [Destacado · revista] & " la semana pasada: «" & corto & "»." )
+		displayFolder: 11. Textos
+		lineageTag: 5a14a2bf-5bc4-4208-835b-4450a5b6beb0
+
+	/// Texto del dato curioso «Artículos retirados»: retractaciones, artículos bajo advertencia y la revista que concentra la mayoría.
+	measure 'Texto retirados' =
+			VAR r = [Retractaciones]
+			VAR a = [Alertas editoriales]
+			VAR una = COUNTROWS ( VALUES ( dim_revista[Revista] ) ) = 1
+			VAR t = ADDCOLUMNS ( VALUES ( dim_revista[Revista] ), "@x", [Retractaciones] + [Alertas editoriales] )
+			VAR top1 = TOPN ( 1, t, [@x], DESC )
+			VAR mayoria = DIVIDE ( MAXX ( top1, [@x] ), r + a ) > 0.5
+			RETURN
+			    "artículos fueron retirados en " & [Semanas observadas] & " semanas"
+			        & IF ( a > 0, " y otros " & FORMAT ( a, "#,0" ) & " están bajo advertencia" )
+			        & IF ( NOT una && mayoria, ". " & MAXX ( top1, dim_revista[Revista] ) & " concentra la mayoría" ) & "."
+		displayFolder: 11. Textos
+		lineageTag: c978fe3a-3b71-4a45-936d-83a75f0a84ac
+
+	/// Texto del dato curioso «Quién los edita»: la editorial principal y cuántas de las revistas le pertenecen.
+	measure 'Texto editorial' =
+			VAR ed = [Editorial principal]
+			VAR una = COUNTROWS ( VALUES ( dim_revista[Revista] ) ) = 1
+			VAR n = COUNTROWS ( VALUES ( dim_revista[Revista] ) )
+			VAR k = COUNTROWS ( FILTER ( VALUES ( dim_revista[Revista] ), CALCULATE ( [Editorial principal] ) = ed ) )
+			RETURN
+			    IF (
+			        una,
+			        "de lo publicado por " & SELECTEDVALUE ( dim_revista[Revista] ) & " sale de " & ed & ".",
+			        "de lo publicado sale de una sola editorial: " & ed & ", dueña de " & k & " de las " & n & " revistas."
+			    )
+		displayFolder: 11. Textos
+		lineageTag: 4c7a063b-e568-4af2-9e41-997e6c71b1dc
+
+	/// Encabezado HTML del bloque «Semana a semana» con la cifra clave resaltada en azul petróleo.
+	measure 'HTML encabezado semanal' =
+			"<style>*{margin:0;padding:0}.h{font-family:'Segoe UI',sans-serif}.q{font-size:13px;font-weight:600;color:#8A8F96}.t{font-size:22px;font-weight:600;line-height:1.3;margin-top:6px;color:#1C1E21}.t em{font-style:normal;color:#0A6C84}</style>"
+			& "<div class='h'><div class='q'>Semana a semana</div><div class='t'>Cada semana se publican entre <em>" & [Rango semanal (texto)] & "</em> artículos nuevos</div></div>"
+		displayFolder: 12. HTML
+		lineageTag: 9bd6e59e-bad2-491a-a51a-41ee235ae45c
+
+	/// Encabezado HTML del bloque «¿Quién publica más?» con el nombre de la revista resaltado.
+	measure 'HTML encabezado quién publica' =
+			VAR t = [Título quién publica]
+			VAR p = SEARCH ( " publica ", t, 1, 0 )
+			RETURN
+			"<style>*{margin:0;padding:0}.h{font-family:'Segoe UI',sans-serif}.q{font-size:13px;font-weight:600;color:#8A8F96}.t{font-size:22px;font-weight:600;line-height:1.3;margin-top:6px;color:#1C1E21}.t em{font-style:normal;color:#0A6C84}</style>"
+			& "<div class='h'><div class='q'>¿Quién publica más?</div><div class='t'><em>" & LEFT ( t, p - 1 ) & "</em>" & MID ( t, p, 300 ) & "</div></div>"
+		displayFolder: 12. HTML
+		lineageTag: 80fc211e-17a9-4ccb-8d09-9a4b3f90ec0d
+
+	/// Encabezado HTML del bloque «¿Se pueden leer gratis?» con la excepción resaltada.
+	measure 'HTML encabezado gratis' =
+			VAR t = [Título gratis]
+			VAR p = SEARCH ( "…", t, 1, 0 )
+			VAR cuerpo = IF ( p > 0, LEFT ( t, p ) & " <em>" & TRIM ( MID ( t, p + 1, 300 ) ) & "</em>", t )
+			RETURN
+			"<style>*{margin:0;padding:0}.h{font-family:'Segoe UI',sans-serif}.q{font-size:13px;font-weight:600;color:#8A8F96}.t{font-size:22px;font-weight:600;line-height:1.3;margin-top:6px;color:#1C1E21}.t em{font-style:normal;color:#0A6C84}</style>"
+			& "<div class='h'><div class='q'>¿Se pueden leer gratis?</div><div class='t'>" & cuerpo & "</div></div>"
+		displayFolder: 12. HTML
+		lineageTag: bf0c1a8d-e28c-41a2-9245-27ad49960398
+
+	/// Encabezado HTML del bloque «¿Cuánto tarda en aprobarse un artículo?» con el tiempo resaltado.
+	measure 'HTML encabezado revisión' =
+			VAR t = [Título revisión]
+			VAR a = SEARCH ( " espera ", t, 1, 0 )
+			VAR b = SEARCH ( " para ser aceptado", t, 1, 0 )
+			VAR cuerpo = IF ( a > 0 && b > a, LEFT ( t, a + 7 ) & "<em>" & MID ( t, a + 8, b - a - 8 ) & "</em>" & MID ( t, b, 300 ), t )
+			RETURN
+			"<style>*{margin:0;padding:0}.h{font-family:'Segoe UI',sans-serif}.q{font-size:13px;font-weight:600;color:#8A8F96}.t{font-size:22px;font-weight:600;line-height:1.3;margin-top:6px;color:#1C1E21}.t em{font-style:normal;color:#0A6C84}</style>"
+			& "<div class='h'><div class='q'>¿Cuánto tarda en aprobarse un artículo?</div><div class='t'>" & cuerpo & "</div></div>"
+		displayFolder: 12. HTML
+		lineageTag: 00e301de-d5df-4ace-9591-2359c24e7042
+
+	/// Encabezado HTML del bloque «¿Quién paga la investigación?» con el país líder resaltado.
+	measure 'HTML encabezado financiadores' =
+			VAR t = [Título financiadores]
+			VAR p = SEARCH ( " financia más", t, 1, 0 )
+			VAR cuerpo = IF ( p > 0, "<em>" & LEFT ( t, p - 1 ) & "</em>" & MID ( t, p, 300 ), t )
+			RETURN
+			"<style>*{margin:0;padding:0}.h{font-family:'Segoe UI',sans-serif}.q{font-size:13px;font-weight:600;color:#8A8F96}.t{font-size:22px;font-weight:600;line-height:1.3;margin-top:6px;color:#1C1E21}.t em{font-style:normal;color:#0A6C84}</style>"
+			& "<div class='h'><div class='q'>¿Quién paga la investigación?</div><div class='t'>" & cuerpo & "</div></div>"
+		displayFolder: 12. HTML
+		lineageTag: d2c53ddb-9939-44c5-8761-65053475f7e2
+
+	/// Dato curioso HTML «Récord de la semana»: el artículo con más autores de la semana pasada.
+	measure 'HTML dato récord' =
+			"<style>*{margin:0;padding:0}.f{font-family:'Segoe UI',sans-serif;color:#1C1E21}.k{font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8A8F96}.f b{font-size:44px;font-weight:700;display:block;line-height:1.05}.f p{font-size:15px;color:#5B6067;margin-top:8px;line-height:1.4}</style>"
+			& "<div class='f'><div class='k'>Récord de la semana</div><b>" & FORMAT ( [Destacado · autores], "#,0" ) & " autores</b><p>" & [Texto récord] & "</p></div>"
+		displayFolder: 12. HTML
+		lineageTag: 8bb30880-38e8-4166-8bca-daef3e364ac1
+
+	/// Dato curioso HTML «Artículos retirados»: retractaciones y artículos bajo advertencia del periodo.
+	measure 'HTML dato retirados' =
+			"<style>*{margin:0;padding:0}.f{font-family:'Segoe UI',sans-serif;color:#1C1E21}.k{font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8A8F96}.f b{font-size:44px;font-weight:700;display:block;line-height:1.05;color:#0A6C84}.f p{font-size:15px;color:#5B6067;margin-top:8px;line-height:1.4}</style>"
+			& "<div class='f'><div class='k'>Artículos retirados</div><b>" & FORMAT ( [Retractaciones], "#,0" ) & "</b><p>" & [Texto retirados] & "</p></div>"
+		displayFolder: 12. HTML
+		lineageTag: 68e9c995-55ab-4c11-a10f-5a8a8ce15d79
+
+	/// Dato curioso HTML «Quién los edita»: qué parte de lo publicado viene de la editorial principal.
+	measure 'HTML dato editorial' =
+			"<style>*{margin:0;padding:0}.f{font-family:'Segoe UI',sans-serif;color:#1C1E21}.k{font-size:12.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#8A8F96}.f b{font-size:44px;font-weight:700;display:block;line-height:1.05}.f p{font-size:15px;color:#5B6067;margin-top:8px;line-height:1.4}</style>"
+			& "<div class='f'><div class='k'>Quién los edita</div><b>" & FORMAT ( [% editorial principal], "0 %" ) & "</b><p>" & [Texto editorial] & "</p></div>"
+		displayFolder: 12. HTML
+		lineageTag: 9b3a66eb-c2b6-476a-b75d-1fcfdea67875
+
+	/// Valor de la barra del gráfico de revisión: la mediana en meses, o 0 cuando la revista no publica las fechas (así la revista sigue en el gráfico con la etiqueta «no publica estas fechas»).
+	measure 'Meses de revisión (barra)' = COALESCE ( [Meses de revisión (mediana)], 0 )
+		formatString: 0.0
+		displayFolder: 06. Revisión
+		lineageTag: 0b512de0-983b-4479-a1de-df2e55070e47
+
+	/// Artículos financiados, solo para los 5 financiadores con más artículos de la selección. Los empates se resuelven por nombre para que siempre sean 5.
+	measure 'Publicaciones financiadas (top 5)' =
+			VAR v = [Publicaciones financiadas]
+			VAR top5 =
+			    TOPN (
+			        5,
+			        FILTER ( ALLSELECTED ( dim_financiador[Financiador (abreviado)] ), NOT ISBLANK ( [Publicaciones financiadas] ) ),
+			        [Publicaciones financiadas], DESC,
+			        dim_financiador[Financiador (abreviado)], ASC
+			    )
+			RETURN IF ( NOT ISBLANK ( v ) && SELECTEDVALUE ( dim_financiador[Financiador (abreviado)] ) IN top5, v )
+		formatString: #,0
+		displayFolder: 07. Financiadores
+		lineageTag: 173128be-6691-4594-98f1-676966f69344
+
+	/// Encabezado HTML de la página: pregunta principal y titular dinámico (cambia con la revista elegida).
+	measure 'HTML encabezado principal' =
+			"<style>*{margin:0;padding:0}.h{font-family:'Segoe UI',sans-serif;color:#1C1E21}h1{font-size:32px;font-weight:700;letter-spacing:-.01em;line-height:1.15}p{font-size:17px;color:#5B6067;margin-top:8px}</style>"
+			& "<div class='h'><h1>¿Cuánta ciencia publican las grandes revistas cada semana?</h1><p>" & [Titular] & "</p></div>"
+		displayFolder: 12. HTML
+		lineageTag: 0ab3cc84-0c9a-4c0d-8957-2f80bc09a727
+
+	/// Botón HTML «Datos verificados» del encabezado: icono de estado, controles aprobados y fecha de la última carga correcta (hora de Lima). Encima lleva un botón transparente que abre el panel de calidad.
+	measure 'HTML botón calidad' =
+			VAR ok = [Controles OK] = [Controles totales]
+			VAR f = CALCULATE ( MAX ( fact_ejecuciones[Ventana hasta (UTC)] ), fact_ejecuciones[Estado] = "CORRECTA" ) - 5 / 24
+			RETURN
+			"<style>*{margin:0;padding:0;box-sizing:border-box}.b{font-family:'Segoe UI',sans-serif;height:100vh;min-height:36px;display:flex;align-items:center;justify-content:center;gap:9px;font-size:14px;color:#5B6067;background:#FFFFFF;border:1px solid #D0D1CF;border-radius:999px;white-space:nowrap}"
+			& ".b i{width:22px;height:22px;border-radius:50%;background:" & IF ( ok, "#2F3237", "#B42318" ) & ";color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700}.b b{color:#1C1E21;font-weight:600}</style>"
+			& "<div class='b'><i>" & IF ( ok, "&#10003;", "!" ) & "</i><span><b>" & IF ( ok, "Datos verificados", "Revisar datos" ) & "</b> · " & [Controles OK] & " de " & [Controles totales] & " controles · actualizado el " & FORMAT ( f, "dd/mm" ) & "</span></div>"
+		displayFolder: 12. HTML
+		lineageTag: 285b9e08-2b3d-4113-8715-d4082792b4de
+
+	/// Tooltip HTML del gráfico semanal: rango de la semana, artículos nuevos y si es la semana pasada o la que está en curso.
+	measure 'HTML tooltip semanal' =
+			VAR sa = SELECTEDVALUE ( dim_semana[Semanas atrás] )
+			RETURN
+			"<style>*{margin:0;padding:0;box-sizing:border-box}.t{font-family:'Segoe UI',sans-serif;height:100vh;background:#FFFFFF;border:1px solid #E2E2DF;padding:7px 9px;font-size:12px;color:#1C1E21;line-height:1.35;overflow:hidden}.t b{display:block;font-weight:600}.t span{display:block;color:#5B6067}</style>"
+			& "<div class='t'><b>Semana del " & SELECTEDVALUE ( dim_semana[Rango de fechas] ) & "</b>" & FORMAT ( [Publicaciones nuevas], "#,0" ) & " artículos nuevos"
+			& SWITCH ( sa, 0, "<span>La semana todavía no termina</span>", 1, "<span>La semana pasada</span>", "" ) & "</div>"
+		displayFolder: 13. Tooltips
+		lineageTag: 0182c012-0dc0-4bbe-b17b-48a2527a00f1
+
+	/// Tooltip HTML del gráfico de acceso abierto: cuántos artículos de la revista se pueden leer gratis. Lee la revista de la tabla de comparación (sin el filtro de los botones).
+	measure 'HTML tooltip gratis' =
+			VAR r = SELECTEDVALUE ( 'Revista (comparación)'[Revista] )
+			VAR a = CALCULATE ( [Publicaciones en acceso abierto], REMOVEFILTERS ( dim_revista ), dim_revista[Revista] = r )
+			VAR n = CALCULATE ( [Publicaciones], REMOVEFILTERS ( dim_revista ), dim_revista[Revista] = r )
+			RETURN
+			"<style>*{margin:0;padding:0;box-sizing:border-box}.t{font-family:'Segoe UI',sans-serif;height:100vh;background:#FFFFFF;border:1px solid #E2E2DF;padding:7px 9px;font-size:12px;color:#1C1E21;line-height:1.35;overflow:hidden}.t b{display:block;font-weight:600}.t span{display:block;color:#5B6067}</style>"
+			& "<div class='t'><b>" & r & "</b>" & FORMAT ( a, "#,0" ) & " de " & FORMAT ( n, "#,0" ) & " artículos se leen gratis</div>"
+		displayFolder: 13. Tooltips
+		lineageTag: ab355843-7b68-412f-8d23-41322d00bf91
+
+	/// Tooltip HTML del gráfico de revisión: mediana de días entre la recepción y la aceptación, en días y meses, y cuántos artículos permiten calcularla. Lee la revista de la tabla de comparación.
+	measure 'HTML tooltip revisión' =
+			VAR r = SELECTEDVALUE ( 'Revista (comparación)'[Revista] )
+			VAR d = CALCULATE ( [Mediana días de revisión], REMOVEFILTERS ( dim_revista ), dim_revista[Revista] = r )
+			VAR n = CALCULATE ( [Publicaciones con fechas de revisión], REMOVEFILTERS ( dim_revista ), dim_revista[Revista] = r )
+			RETURN
+			"<style>*{margin:0;padding:0;box-sizing:border-box}.t{font-family:'Segoe UI',sans-serif;height:100vh;background:#FFFFFF;border:1px solid #E2E2DF;padding:7px 9px;font-size:12px;color:#1C1E21;line-height:1.35;overflow:hidden}.t b{display:block;font-weight:600}.t span{display:block;color:#5B6067}</style>"
+			& "<div class='t'><b>" & r & "</b>"
+			& IF ( ISBLANK ( d ), "No publica las fechas de recepción y aceptación.",
+			    "La mitad se aprueba en menos de " & FORMAT ( d, "#,0" ) & " días (unos " & FORMAT ( d / 30.44, "0.0" ) & " meses)"
+			    & "<span>Calculado con " & FORMAT ( n, "#,0" ) & " artículos</span>" )
+			& "</div>"
+		displayFolder: 13. Tooltips
+		lineageTag: 0838032e-bfb3-4b78-8a9c-b0db7242486d
+
+	/// Tooltip HTML del gráfico de financiadores: artículos financiados y nombre completo del organismo.
+	measure 'HTML tooltip financiador' =
+			VAR corto = SELECTEDVALUE ( dim_financiador[Financiador (abreviado)] )
+			VAR nombre = SELECTEDVALUE ( dim_financiador[Nombre del financiador] )
+			RETURN
+			"<style>*{margin:0;padding:0;box-sizing:border-box}.t{font-family:'Segoe UI',sans-serif;height:100vh;background:#FFFFFF;border:1px solid #E2E2DF;padding:7px 9px;font-size:12px;color:#1C1E21;line-height:1.35;overflow:hidden}.t b{display:block;font-weight:600}.t span{display:block;color:#5B6067;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style>"
+			& "<div class='t'><b>" & corto & "</b>Financió " & FORMAT ( [Publicaciones financiadas], "#,0" ) & " artículos nuevos"
+			& IF ( NOT ISBLANK ( nombre ) && nombre <> corto, "<span>" & nombre & "</span>" )
+			& "</div>"
+		displayFolder: 13. Tooltips
+		lineageTag: 08f9b1db-1051-4511-96ce-205ec3f12502
+
+	/// Para los gráficos de comparación: -1 si no hay revista elegida en los botones, 1 si la fila es la revista elegida y 0 si no lo es.
+	measure 'Revista elegida (estado)' =
+			VAR r = SELECTEDVALUE ( 'Revista (comparación)'[Revista] )
+			RETURN
+			    IF ( NOT ISFILTERED ( dim_revista[Revista] ), -1, IF ( r IN VALUES ( dim_revista[Revista] ), 1, 0 ) )
+		formatString: 0
+		displayFolder: 14. Comparación
+		lineageTag: 4cc555ab-411f-46c7-a25b-de7bb60442b5
+
+	/// % de los artículos de cada revista de la tabla de comparación, sin el filtro de los botones de revista.
+	measure 'Comparación · % de los artículos' = CALCULATE ( [% de los artículos], REMOVEFILTERS ( dim_revista ), TREATAS ( VALUES ( 'Revista (comparación)'[Revista] ), dim_revista[Revista] ) )
+		formatString: 0 %
+		displayFolder: 14. Comparación
+		lineageTag: 65ea829c-7740-4de7-9c0d-909461283618
+
+	/// Cambio de la semana pasada frente a su promedio para cada revista de la tabla de comparación, sin el filtro de los botones.
+	measure 'Comparación · variación' = CALCULATE ( [Variación frente a la media], REMOVEFILTERS ( dim_revista ), TREATAS ( VALUES ( 'Revista (comparación)'[Revista] ), dim_revista[Revista] ) )
+		formatString: 0 %
+		displayFolder: 14. Comparación
+		lineageTag: 16e176d4-2e0b-479b-b200-8eb9e8920102
+
+	/// Cambio con flecha (▲ ▼) para cada revista de la tabla de comparación.
+	measure 'Comparación · cambio (texto)' = CALCULATE ( [Cambio semana pasada (texto)], REMOVEFILTERS ( dim_revista ), TREATAS ( VALUES ( 'Revista (comparación)'[Revista] ), dim_revista[Revista] ) )
+		displayFolder: 14. Comparación
+		lineageTag: a453c7ff-4baf-46e5-bda7-f6a6f1fb0d46
+
+	/// % de artículos en acceso abierto para cada revista de la tabla de comparación.
+	measure 'Comparación · % acceso abierto' = CALCULATE ( [% acceso abierto], REMOVEFILTERS ( dim_revista ), TREATAS ( VALUES ( 'Revista (comparación)'[Revista] ), dim_revista[Revista] ) )
+		formatString: 0.0 %
+		displayFolder: 14. Comparación
+		lineageTag: 0f940eb3-8dd1-48fe-bab8-2bbb45457a3c
+
+	/// Azul petróleo si menos de la mitad se puede leer gratis, gris oscuro si no, y gris muy claro para las revistas no elegidas cuando hay una revista elegida.
+	measure 'Comparación · color acceso abierto' =
+			VAR base = IF ( [Comparación · % acceso abierto] < 0.5, "#168AA3", "#6E737A" )
+			RETURN IF ( [Revista elegida (estado)] = 0, "#DCDDDF", base )
+		displayFolder: 14. Comparación
+		lineageTag: 0169c539-18d5-4d90-a61f-4c43e26d68ee
+
+	/// Meses de revisión (0 si la revista no publica las fechas) para cada revista de la tabla de comparación.
+	measure 'Comparación · meses de revisión (barra)' = CALCULATE ( [Meses de revisión (barra)], REMOVEFILTERS ( dim_revista ), TREATAS ( VALUES ( 'Revista (comparación)'[Revista] ), dim_revista[Revista] ) )
+		formatString: 0.0
+		displayFolder: 14. Comparación
+		lineageTag: facf0630-bc73-4703-b559-f7468e833d3b
+
+	/// Etiqueta en meses o «no publica estas fechas» para cada revista de la tabla de comparación.
+	measure 'Comparación · meses de revisión (texto)' = CALCULATE ( [Meses de revisión (texto)], REMOVEFILTERS ( dim_revista ), TREATAS ( VALUES ( 'Revista (comparación)'[Revista] ), dim_revista[Revista] ) )
+		displayFolder: 14. Comparación
+		lineageTag: 08d470ff-9830-4b39-99db-0b6601db29c0
+
+	/// Azul petróleo para la revista más lenta, gris oscuro para el resto y gris muy claro para las no elegidas cuando hay una revista elegida.
+	measure 'Comparación · color revisión' =
+			VAR r = SELECTEDVALUE ( 'Revista (comparación)'[Revista] )
+			VAR dias = CALCULATE ( [Mediana días de revisión], REMOVEFILTERS ( dim_revista ), dim_revista[Revista] = r )
+			VAR mx =
+			    MAXX (
+			        ALL ( 'Revista (comparación)'[Revista] ),
+			        VAR x = 'Revista (comparación)'[Revista]
+			        RETURN CALCULATE ( [Mediana días de revisión], REMOVEFILTERS ( dim_revista ), dim_revista[Revista] = x )
+			    )
+			VAR base = IF ( dias = mx, "#168AA3", "#6E737A" )
+			RETURN IF ( [Revista elegida (estado)] = 0, "#DCDDDF", base )
+		displayFolder: 14. Comparación
+		lineageTag: 1d8909a9-31ed-4b88-989c-97a6ad8880ab
+
+	/// Nombre de la revista que muestran los botones de revista (como etiqueta, para que el texto cambie a blanco al seleccionarlo).
+	measure 'Revista (botón)' = SELECTEDVALUE ( dim_revista[Revista] )
+		displayFolder: 14. Comparación
+		lineageTag: 05b3cdf8-0cb4-4f67-840b-e7083c44af4b
+
+	/// Columna auxiliar sin datos; existe solo para que la tabla de medidas sea válida.
+	column _
+		isHidden
+		lineageTag: ae3f9f6f-28e3-442c-85c1-5208c6a39193
+		isNameInferred
+		sourceColumn: [_]
+
+	partition Medidas = calculated
+		mode: import
+		source = ROW ( "_", BLANK () )
+

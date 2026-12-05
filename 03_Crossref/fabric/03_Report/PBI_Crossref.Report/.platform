@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "PBI_Crossref"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "9faa211c-ff29-bc09-4d18-11d254dfe1fa"
+  }
+}

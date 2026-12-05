@@ -1,0 +1,117 @@
+/// Calendario semanal del periodo observado: semanas ISO de lunes a domingo (UTC) desde el primer lunes completo hasta la semana en curso. Es la dimensión de tiempo del modelo.
+table dim_semana
+	lineageTag: c8031812-181d-4a39-b1ac-3a164a1ecf5f
+
+	/// Clave de la semana con formato AAAAMMDD del lunes en que empieza.
+	column semana_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9b5fdc62-365d-4437-b954-470bf0509fc4
+		summarizeBy: none
+		sourceColumn: semana_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Lunes en que empieza la semana (UTC). Formato dd/mm para el eje del gráfico semanal.
+	column 'Inicio de semana'
+		dataType: dateTime
+		formatString: dd/mm
+		lineageTag: 49231168-39d4-4b23-a03c-c5e7175ec176
+		summarizeBy: none
+		sourceColumn: semana_inicio
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Domingo en que termina la semana (UTC).
+	column 'Fin de semana'
+		dataType: dateTime
+		formatString: dd/mm/yyyy
+		lineageTag: 00e2041b-8c7f-443b-991a-21e24b2d16d9
+		summarizeBy: none
+		sourceColumn: semana_fin
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Año según el calendario ISO (la semana del 29/12/2025 pertenece a 2026).
+	column 'Año ISO'
+		dataType: int64
+		formatString: 0
+		lineageTag: 14388581-6a35-4363-9aea-00f079ea301a
+		summarizeBy: none
+		sourceColumn: anio_iso
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Número de semana ISO (1 a 53).
+	column 'Semana ISO'
+		dataType: int64
+		formatString: 0
+		lineageTag: 41579758-58d4-4401-a436-df450f8af26c
+		summarizeBy: none
+		sourceColumn: semana_iso
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Etiqueta corta de la semana, por ejemplo S48 · 2026. Se ordena cronológicamente.
+	column Semana
+		dataType: string
+		lineageTag: 5f13f71b-acb5-4f06-8686-d8cc2667ea13
+		summarizeBy: none
+		sourceColumn: etiqueta
+		sortByColumn: semana_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Rango de fechas de la semana, por ejemplo 23/11 – 29/11.
+	column 'Rango de fechas'
+		dataType: string
+		lineageTag: 6310bcf4-0c94-4ec4-a7e3-e7cb594b354a
+		summarizeBy: none
+		sourceColumn: rango
+		sortByColumn: semana_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Cerrada o En curso. La semana en curso es provisional porque todavía recibe registros.
+	column Estado
+		dataType: string
+		lineageTag: cde2c38b-f5e2-460a-884a-1bb0fa3daad3
+		summarizeBy: none
+		sourceColumn: estado
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Verdadero si la semana ya terminó.
+	column 'Está cerrada'
+		dataType: boolean
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 5afcf4d3-8329-4129-932c-447a38ecc2db
+		summarizeBy: none
+		sourceColumn: es_cerrada
+
+		annotation SummarizationSetBy = Automatic
+
+	/// 0 = semana en curso, 1 = última semana cerrada, 2 = la anterior, etc. Calculado en Gold respecto de la fecha de los datos, no de hoy.
+	column 'Semanas atrás'
+		dataType: int64
+		formatString: 0
+		lineageTag: 7727669e-2ec5-4364-b2bc-eb3190e6c234
+		summarizeBy: none
+		sourceColumn: semanas_atras
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_semana = m
+		mode: import
+		source =
+				let
+				    Origen = Sql.Database("wti3qsrsny5ubkqqyjsvazioli-5kq7ck72oxzenpzzvptoe7fv6q.datawarehouse.fabric.microsoft.com", "LH_Crossref"),
+				    gold_dim_semana = Origen{[Schema="gold",Item="dim_semana"]}[Data]
+				in
+				    gold_dim_semana
+

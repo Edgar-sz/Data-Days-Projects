@@ -1,0 +1,89 @@
+/// Organismos que financian las publicaciones, identificados por su DOI del Open Funder Registry o por su nombre.
+table dim_financiador
+	lineageTag: e4f5d20d-187b-456c-bce1-036046a65792
+
+	/// Clave técnica del financiador.
+	column financiador_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: ec011aa7-24b7-4d78-9a2d-32f6d039080d
+		summarizeBy: none
+		sourceColumn: financiador_key
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Identificador del financiador: su DOI del Open Funder Registry o, si no lo tiene, su nombre en minúsculas.
+	column financiador_id
+		dataType: string
+		isHidden
+		lineageTag: 0c4b010a-ce2c-4352-b8d7-69a9d78a73b3
+		summarizeBy: none
+		sourceColumn: financiador_id
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Nombre del financiador tal como llega de Gold. Usar financiador_nombre en los visuales.
+	column financiador
+		dataType: string
+		isHidden
+		lineageTag: 00d76937-1111-4c71-a926-427f1ed97baf
+		summarizeBy: none
+		sourceColumn: financiador
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Nombre del financiador sin el artículo inicial «the», para unir variantes del mismo organismo (la NSFC de China aparece con y sin «the»). Es el campo que usan los visuales.
+	column 'Nombre del financiador' =
+			VAR n = TRIM ( dim_financiador[financiador] )
+			RETURN IF ( LEFT ( LOWER ( n ), 4 ) = "the ", MID ( n, 5, 500 ), n )
+		dataType: string
+		lineageTag: be2b2d33-cee4-4b90-b0f9-4a3444d36a5e
+		summarizeBy: none
+
+	/// Nombre corto del financiador con su país (por ejemplo, China · NSFC) para los visuales. Los organismos sin abreviatura conocida conservan su nombre.
+	column 'Financiador (abreviado)' =
+			VAR n = dim_financiador[Nombre del financiador]
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        n = "National Natural Science Foundation of China", "China · NSFC",
+			        n = "National Key Research and Development Program of China", "China · Programa de I+D",
+			        n = "Japan Society for the Promotion of Science", "Japón · JSPS",
+			        n = "National Research Foundation of Korea", "Corea · NRF",
+			        n = "National Institutes of Health", "EE. UU. · NIH",
+			        n = "National Science Foundation", "EE. UU. · NSF",
+			        CONTAINSSTRING ( n, "National Institute of General Medical Sciences" ), "EE. UU. · NIGMS",
+			        n = "U.S. Department of Energy", "EE. UU. · DOE",
+			        n = "Howard Hughes Medical Institute", "EE. UU. · HHMI",
+			        n = "Deutsche Forschungsgemeinschaft", "Alemania · DFG",
+			        n = "Wellcome Trust", "Reino Unido · Wellcome",
+			        n = "National Institute for Health and Care Research", "Reino Unido · NIHR",
+			        n = "European Research Council", "UE · ERC",
+			        n = "Manipal Academy of Higher Education, Manipal", "India · Manipal",
+			        n = "Manipal University Jaipur", "India · Manipal Jaipur",
+			        n = "Symbiosis International", "India · Symbiosis",
+			        n
+			    )
+		dataType: string
+		lineageTag: c6145d4a-7563-4212-9780-60837f3d783d
+		summarizeBy: none
+
+	/// País del financiador, tomado del nombre corto (China, Japón, EE. UU.…). Para los organismos sin abreviatura, su nombre completo.
+	column País =
+			VAR c = dim_financiador[Financiador (abreviado)]
+			VAR p = SEARCH ( " · ", c, 1, 0 )
+			RETURN IF ( p > 0, LEFT ( c, p - 1 ), c )
+		dataType: string
+		lineageTag: 0b8069bd-f7a6-4ee0-9828-08177b05a0aa
+		summarizeBy: none
+
+	partition dim_financiador = m
+		mode: import
+		source =
+				let
+				    Origen = Sql.Database("wti3qsrsny5ubkqqyjsvazioli-5kq7ck72oxzenpzzvptoe7fv6q.datawarehouse.fabric.microsoft.com", "LH_Crossref"),
+				    gold_dim_financiador = Origen{[Schema="gold",Item="dim_financiador"]}[Data]
+				in
+				    gold_dim_financiador
+
