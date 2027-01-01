@@ -12,7 +12,7 @@
           }
         },
         "externalReferences": {
-          "connection": "4c78e705-af08-49af-bc60-1854f06bbd38"
+          "connection": "c4350dde-1880-4c05-a2cc-94aa51324ff3"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -116,7 +116,7 @@
           }
         },
         "externalReferences": {
-          "connection": "4c78e705-af08-49af-bc60-1854f06bbd38"
+          "connection": "c4350dde-1880-4c05-a2cc-94aa51324ff3"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -148,7 +148,7 @@
           }
         },
         "externalReferences": {
-          "connection": "4c78e705-af08-49af-bc60-1854f06bbd38"
+          "connection": "c4350dde-1880-4c05-a2cc-94aa51324ff3"
         },
         "policy": {
           "timeout": "0.12:00:00",
@@ -180,7 +180,7 @@
           }
         },
         "externalReferences": {
-          "connection": "4c78e705-af08-49af-bc60-1854f06bbd38"
+          "connection": "c4350dde-1880-4c05-a2cc-94aa51324ff3"
         },
         "policy": {
           "timeout": "0.12:00:00",
